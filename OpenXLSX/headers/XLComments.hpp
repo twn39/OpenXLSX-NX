@@ -12,6 +12,7 @@
 #define OPENXLSX_XLCOMMENTS_HPP
 
 // ===== External Includes ===== //
+#include <array>
 #include <cstdint>          // uint8_t, uint16_t, uint32_t
 #include <ostream>          // std::basic_ostream
 #include <unordered_map>    // std::unordered_map
@@ -265,6 +266,11 @@ namespace OpenXLSX
         bool setVisible(std::string const& cellRef, bool visible);
 
         /**
+         * @brief Shift comment references and VML anchors on worksheet row/column insert or delete.
+         */
+        void shiftRefs(int32_t rowDelta, int32_t colDelta, uint32_t fromRow, uint16_t fromCol);
+
+        /**
          * @brief Print the XML contents of this XLComments instance using the underlying XMLNode print function
          */
         void print(std::basic_ostream<char>& ostr) const;
@@ -277,9 +283,9 @@ namespace OpenXLSX
         mutable XMLNode m_hintNode{};    // the last comment XML Node accessed by index is stored here, if any - will be reset when comments
                                          // are inserted or deleted
         mutable size_t m_hintIndex{0};    // this has the index at which m_hintNode was accessed, only valid if not m_hintNode.empty()
-        inline static const std::vector<std::string_view> m_nodeOrder = {// comments XML node required child sequence
-                                                                         "authors",
-                                                                         "commentList"};
+        static constexpr std::array<std::string_view, 2> m_nodeOrder = {// comments XML node required child sequence
+                                                                        "authors",
+                                                                        "commentList"};
     };
 }    // namespace OpenXLSX
 

@@ -10,6 +10,7 @@
 
 // ===== External Includes ===== //
 #include <algorithm>
+#include <array>
 #include <fmt/format.h>
 #include <pugixml.hpp>
 #include <string_view>
@@ -27,7 +28,7 @@ namespace OpenXLSX
     /**
      * @brief The TableNodeOrder vector defines the order of nodes in the table XML file.
      */
-    const std::vector<std::string_view> TableNodeOrder = {"autoFilter", "sortState", "tableColumns", "tableStyleInfo", "extLst"};
+    constexpr std::array<std::string_view, 5> TableNodeOrder = {"autoFilter", "sortState", "tableColumns", "tableStyleInfo", "extLst"};
 
     XLTableCollection::XLTableCollection(XMLNode node, XLWorksheet* worksheet) : m_sheetNode(node), m_worksheet(worksheet) {}
 
@@ -170,7 +171,7 @@ namespace OpenXLSX
     /**
      * @brief The TableAttributeOrder defines the mandatory physical sequence of attributes in the <table> tag.
      */
-    const std::vector<std::string_view> TableAttributeOrder = {"id",
+    constexpr std::array<std::string_view, 14> TableAttributeOrder = {"id",
                                                                "name",
                                                                "displayName",
                                                                "ref",

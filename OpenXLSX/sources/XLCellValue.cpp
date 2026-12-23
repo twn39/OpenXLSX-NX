@@ -27,6 +27,7 @@
 #include "XLCellValue.hpp"
 #include "XLDocument.hpp"
 #include "XLException.hpp"
+#include "XLUtilities.hpp"
 #include "XLWorksheet.hpp"
 #include "XLXmlHelpers.hpp"
 
@@ -36,7 +37,7 @@ void XLCellValueProxy::notifyDocumentOfChange()
 {
     if (m_cell == nullptr) return;
     try {
-        auto&       doc = const_cast<XLDocument&>(m_cell->m_sharedStrings.get().parentDoc());
+        auto&       doc = m_cell->parentDocument();
         std::string sheet;
         if (m_cell->m_wks) sheet = m_cell->m_wks->name();
         const auto ref = m_cell->cellReference();

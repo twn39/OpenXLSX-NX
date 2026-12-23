@@ -15,7 +15,9 @@
 #include "XLColor.hpp"
 #include "XLStyles.hpp"
 #include "XLXmlParser.hpp"
+#include <array>
 #include <cstdint>
+#include <gsl/span>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -341,7 +343,7 @@ namespace OpenXLSX
     private:
         std::unique_ptr<XMLDocument>                      m_xmlDocument;
         mutable XMLNode                                   m_cfRuleNode;
-        inline static const std::vector<std::string_view> m_nodeOrder = {"formula", "colorScale", "dataBar", "iconSet", "extLst"};
+        static constexpr std::array<std::string_view, 5>  m_nodeOrder = {"formula", "colorScale", "dataBar", "iconSet", "extLst"};
     };
 
     constexpr const char* XLDefaultCfRulePrefix = "\n\t\t";
@@ -369,8 +371,8 @@ namespace OpenXLSX
         std::string summary() const;
 
     private:
-        mutable XMLNode                                   m_conditionalFormattingNode;
-        inline static const std::vector<std::string_view> m_nodeOrder = {"cfRule", "extLst"};
+        mutable XMLNode                                  m_conditionalFormattingNode;
+        static constexpr std::array<std::string_view, 2> m_nodeOrder = {"cfRule", "extLst"};
     };
 
     class OPENXLSX_EXPORT XLConditionalFormat
@@ -397,8 +399,8 @@ namespace OpenXLSX
         std::string summary() const;
 
     private:
-        mutable XMLNode                                   m_conditionalFormattingNode;
-        inline static const std::vector<std::string_view> m_nodeOrder = {"cfRule", "extLst"};
+        mutable XMLNode                                  m_conditionalFormattingNode;
+        static constexpr std::array<std::string_view, 2> m_nodeOrder = {"cfRule", "extLst"};
     };
 
     constexpr const char* XLDefaultConditionalFormattingPrefix = "\n\t";
@@ -424,8 +426,8 @@ namespace OpenXLSX
         std::string         summary() const;
 
     private:
-        mutable XMLNode                      m_sheetNode;
-        const std::vector<std::string_view>* m_nodeOrder;
+        mutable XMLNode                   m_sheetNode;
+        gsl::span<const std::string_view> m_nodeOrder;
     };
 
     // ----- Helper Builder Functions for XLCfRule -----

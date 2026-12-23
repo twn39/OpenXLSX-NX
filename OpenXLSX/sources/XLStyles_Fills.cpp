@@ -9,6 +9,7 @@
  */
 
 // ===== External Includes ===== //
+#include <array>
 #include <cstdint>
 #include <fmt/format.h>
 #include <gsl/gsl>
@@ -398,7 +399,7 @@ XLFill& XLFill::setColor(XLColor newColor)
 {
     XMLNode fillDescription = getValidFillDescription(XLPatternFill, __func__);
     if (fillDescription.empty()) return *this;
-    std::vector<std::string_view> nodeOrder = {"fgColor", "bgColor"};
+    static constexpr std::array<std::string_view, 2> nodeOrder = {"fgColor", "bgColor"};
     setChildAttr(fillDescription, "fgColor", "rgb", newColor.hex(), XLRemoveAttributes, nodeOrder);
     if (patternType() == XLPatternSolid)
         setChildAttr(fillDescription, "bgColor", "rgb", newColor.hex(), XLRemoveAttributes, nodeOrder);
@@ -408,7 +409,7 @@ XLFill& XLFill::setBackgroundColor(XLColor newBgColor)
 {
     XMLNode fillDescription = getValidFillDescription(XLPatternFill, __func__);
     if (fillDescription.empty()) return *this;
-    std::vector<std::string_view> nodeOrder = {"fgColor", "bgColor"};
+    static constexpr std::array<std::string_view, 2> nodeOrder = {"fgColor", "bgColor"};
     setChildAttr(fillDescription, "bgColor", "rgb", newBgColor.hex(), XLRemoveAttributes, nodeOrder);
     return *this;
 }

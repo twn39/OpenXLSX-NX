@@ -288,6 +288,21 @@ std::vector<std::string> XLSlicer::selectedItems() const
     return result;
 }
 
+namespace {
+    XMLNode findTableSlicerCacheNode(XMLNode root)
+    {
+        if (auto ext = findExtByUri(root, "{2F2917AC-EB37-4324-AD4E-5DD8C200BD13}")) {
+            if (auto tsc = ext.child("x15:tableSlicerCache")) return tsc;
+        }
+        if (auto extLst = root.child("extLst")) {
+            for (auto ext : extLst.children("ext")) {
+                if (auto tsc = ext.child("x15:tableSlicerCache")) return tsc;
+            }
+        }
+        return XMLNode{};
+    }
+}
+
 bool XLSlicer::isSortDescending() const
 {
     if (!m_cacheXml) return false;
@@ -295,19 +310,12 @@ bool XLSlicer::isSortDescending() const
     XMLNode data    = root.child("data");
     XMLNode tabular = data ? data.child("tabular") : XMLNode{};
     if (!tabular) {
-        // Also check x15:tableSlicerCache in extLst
-        auto extLst = root.child("extLst");
-        if (extLst) {
-            for (auto ext : extLst.children("ext")) {
-                auto tsc = ext.child("x15:tableSlicerCache");
-                if (tsc) {
-                    return std::string(tsc.attribute("sortOrder").value()) == "descending";
-                }
-            }
+        if (auto tsc = findTableSlicerCacheNode(root)) {
+            return std::string_view(tsc.attribute("sortOrder").value()) == "descending";
         }
         return false;
     }
-    return std::string(tabular.attribute("sortOrder").value()) == "descending";
+    return std::string_view(tabular.attribute("sortOrder").value()) == "descending";
 }
 
 XLSlicer& XLSlicer::showOnly(const std::vector<std::string>& itemsToShow)
@@ -369,24 +377,12 @@ XLSlicer& XLSlicer::setSortDescending(bool desc)
     XMLNode data    = root.child("data");
     XMLNode tabular = data ? data.child("tabular") : XMLNode{};
     if (tabular) {
-        auto attr = tabular.attribute("sortOrder");
-        if (!attr) attr = tabular.append_attribute("sortOrder");
-        attr.set_value(desc ? "descending" : "ascending");
+        setAttr(tabular, "sortOrder", desc ? "descending" : "ascending");
         return *this;
     }
 
-    // Try table path (x15:tableSlicerCache in extLst)
-    auto extLst = root.child("extLst");
-    if (extLst) {
-        for (auto ext : extLst.children("ext")) {
-            auto tsc = ext.child("x15:tableSlicerCache");
-            if (tsc) {
-                auto attr = tsc.attribute("sortOrder");
-                if (!attr) attr = tsc.append_attribute("sortOrder");
-                attr.set_value(desc ? "descending" : "ascending");
-                return *this;
-            }
-        }
+    if (auto tsc = findTableSlicerCacheNode(root)) {
+        setAttr(tsc, "sortOrder", desc ? "descending" : "ascending");
     }
     return *this;
 }

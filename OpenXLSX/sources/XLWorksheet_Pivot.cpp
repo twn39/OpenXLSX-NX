@@ -879,12 +879,9 @@ void buildPivotDataFieldsXml(XMLNode ptRoot, const XLPivotTableOptions& options,
 
             const char* showStr = pivotShowValuesAsToString(sva.type);
             if (pivotShowValuesAsNeedsX14(sva.type)) {
-                XMLNode extLst = dfield.append_child("extLst");
-                XMLNode ext    = extLst.append_child("ext");
-                ext.append_attribute("uri").set_value("{E15A36E0-9728-4e99-A89B-3F7291B0FE68}");
-                ext.append_attribute("xmlns:x14")
-                    .set_value("http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
-                ext.append_child("x14:dataField").append_attribute("pivotShowAs").set_value(showStr);
+                XMLNode ext = ensureExtByUri(dfield, "{E15A36E0-9728-4e99-A89B-3F7291B0FE68}");
+                setAttr(ext, "xmlns:x14", "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main");
+                setChildAttr(ext, "x14:dataField", "pivotShowAs", showStr);
             }
             else {
                 dfield.append_attribute("showDataAs").set_value(showStr);

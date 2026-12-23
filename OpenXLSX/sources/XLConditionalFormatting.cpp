@@ -45,8 +45,8 @@ bool XLConditionalFormat::setExtLst(XLUnsupportedElement const& newExtLst)
 
 std::string XLConditionalFormat::summary() const { return fmt::format("sqref is {}, cfRules: {}", sqref(), cfRules().summary()); }
 
-XLConditionalFormats::XLConditionalFormats() : m_sheetNode(XMLNode()), m_nodeOrder(&XLWorksheetNodeOrder) {}
-XLConditionalFormats::XLConditionalFormats(const XMLNode& sheet) : m_sheetNode(sheet), m_nodeOrder(&XLWorksheetNodeOrder) {}
+XLConditionalFormats::XLConditionalFormats() : m_sheetNode(XMLNode()), m_nodeOrder(XLWorksheetNodeOrder) {}
+XLConditionalFormats::XLConditionalFormats(const XMLNode& sheet) : m_sheetNode(sheet), m_nodeOrder(XLWorksheetNodeOrder) {}
 XLConditionalFormats::~XLConditionalFormats() {}
 XLConditionalFormats::XLConditionalFormats(const XLConditionalFormats& other)
     : m_sheetNode(other.m_sheetNode),
@@ -102,7 +102,7 @@ size_t XLConditionalFormats::create(XLConditionalFormat copyFrom, std::string co
     size_t  index = count();
     XMLNode newNode{};
     if (index == 0)
-        newNode = ensureChild(m_sheetNode, "conditionalFormatting", *m_nodeOrder);
+        newNode = ensureChild(m_sheetNode, "conditionalFormatting", m_nodeOrder);
     else {
         XMLNode lastConditionalFormat = conditionalFormatByIndex(index - 1).m_conditionalFormattingNode;
         if (not lastConditionalFormat.empty()) newNode = m_sheetNode.insert_child_after("conditionalFormatting", lastConditionalFormat);

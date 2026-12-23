@@ -57,7 +57,7 @@ XLMergeCells::XLMergeCells() = default;
 /**
  * @details
  */
-XLMergeCells::XLMergeCells(const XMLNode& rootNode, std::vector<std::string_view> const& nodeOrder)
+XLMergeCells::XLMergeCells(const XMLNode& rootNode, gsl::span<const std::string_view> nodeOrder)
     : m_rootNode(rootNode),
       m_nodeOrder(nodeOrder),
       m_mergeCellsNode()

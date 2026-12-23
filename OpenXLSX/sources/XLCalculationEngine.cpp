@@ -14,6 +14,7 @@
 #include "XLCellRange.hpp"
 #include "XLCellReference.hpp"
 #include "XLCommandQuery.hpp"
+#include "XLConstants.hpp"
 #include "XLDocument.hpp"
 #include "XLEvaluationContext.hpp"
 #include "XLFormulaUtils.hpp"
@@ -22,6 +23,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <functional>
 #include <optional>
 #include <queue>
@@ -259,11 +261,207 @@ namespace OpenXLSX
         return deps;
     }
 
-    std::vector<XLCellKey> XLCalculationEngine::extractDepsForContext(std::string_view formula,
-                                                                      std::string_view homeSheet) const
+    void XLCalculationEngine::extractDepsAndRangesForContext(std::string_view         formula,
+                                                             std::string_view         homeSheet,
+                                                             std::vector<XLCellKey>&  outDeps,
+                                                             std::vector<XLRangeKey>& outRanges) const
     {
-        const auto* names = m_definedNames.empty() ? nullptr : &m_definedNames;
-        return extractDependencies(formula, homeSheet, m_options.maxExpandedDeps, m_multiSheet, names);
+        outDeps.clear();
+        outRanges.clear();
+
+        const auto*                                    definedNames      = m_definedNames.empty() ? nullptr : &m_definedNames;
+        const bool                                     forceDefaultSheet = m_multiSheet;
+        const size_t                                   pointCap          = std::min(m_options.maxExpandedDeps, kPointExpandThreshold);
+        std::unordered_set<XLCellKey, XLCellKeyHash>   seenDeps;
+        std::unordered_set<XLRangeKey, XLRangeKeyHash> seenRanges;
+        std::unordered_set<std::string>                expandingNames;
+
+        auto normalizeSheet = [&](std::string& sheet) {
+            if (m_multiSheet) {
+                if (sheet.empty()) sheet = std::string(homeSheet);
+            }
+            else {
+                sheet.clear();
+            }
+        };
+
+        auto addKey = [&](XLCellKey k) {
+            if (!k.valid()) return;
+            normalizeSheet(k.sheet);
+            if (seenDeps.insert(k).second) outDeps.push_back(std::move(k));
+        };
+
+        auto addRange = [&](XLRangeKey rk) {
+            if (rk.r1 == 0 || rk.r2 == 0 || rk.c1 == 0 || rk.c2 == 0) return;
+            if (rk.r1 > rk.r2) std::swap(rk.r1, rk.r2);
+            if (rk.c1 > rk.c2) std::swap(rk.c1, rk.c2);
+            normalizeSheet(rk.sheet);
+
+            const size_t cells = static_cast<size_t>(rk.r2 - rk.r1 + 1) * static_cast<size_t>(rk.c2 - rk.c1 + 1);
+            if (cells <= pointCap) {
+                for (uint32_t r = rk.r1; r <= rk.r2; ++r) {
+                    for (uint16_t c = rk.c1; c <= rk.c2; ++c) {
+                        addKey(XLCellKey{rk.sheet, r, c});
+                    }
+                }
+            }
+            else if (seenRanges.insert(rk).second) {
+                outRanges.push_back(std::move(rk));
+            }
+        };
+
+        auto parseAllAlphaCol = [](std::string_view s, uint16_t& colOut) noexcept -> bool {
+            if (s.empty() || s.size() > 3) return false;
+            uint32_t v = 0;
+            for (char ch : s) {
+                if (!std::isalpha(static_cast<unsigned char>(ch))) return false;
+                v = v * 26 + static_cast<uint32_t>(std::toupper(static_cast<unsigned char>(ch)) - 'A' + 1);
+            }
+            if (v < 1 || v > OpenXLSX::MAX_COLS) return false;
+            colOut = static_cast<uint16_t>(v);
+            return true;
+        };
+
+        auto parseAllDigitRow = [](std::string_view s, uint32_t& rowOut) noexcept -> bool {
+            if (s.empty()) return false;
+            uint32_t v   = 0;
+            auto     res = std::from_chars(s.data(), s.data() + s.size(), v);
+            if (res.ec != std::errc{} || res.ptr != s.data() + s.size() || v < 1 || v > OpenXLSX::MAX_ROWS) return false;
+            rowOut = v;
+            return true;
+        };
+
+        auto expandRangeText = [&](std::string_view rangeText) {
+            std::string text(rangeText);
+            std::string sheetPart;
+            auto        bang = text.find('!');
+            if (bang != std::string::npos) {
+                sheetPart = std::string(unquoteSheet(text.substr(0, bang)));
+                text      = text.substr(bang + 1);
+            }
+            else if (forceDefaultSheet && !homeSheet.empty()) {
+                sheetPart = std::string(homeSheet);
+            }
+
+            auto colon = text.find(':');
+            if (colon == std::string::npos) {
+                addKey(XLCellKey::parse(rangeText, homeSheet, forceDefaultSheet));
+                return;
+            }
+
+            std::string startRef = text.substr(0, colon);
+            std::string endRef   = text.substr(colon + 1);
+            auto        endBang  = endRef.find('!');
+            if (endBang != std::string::npos) endRef = endRef.substr(endBang + 1);
+            stripDollars(startRef);
+            stripDollars(endRef);
+
+            // Whole-column range: A:C
+            uint16_t col1 = 0, col2 = 0;
+            if (parseAllAlphaCol(startRef, col1) && parseAllAlphaCol(endRef, col2)) {
+                addRange(XLRangeKey{sheetPart, 1, OpenXLSX::MAX_ROWS, col1, col2});
+                return;
+            }
+            // Whole-row range: $1:$5
+            uint32_t row1 = 0, row2 = 0;
+            if (parseAllDigitRow(startRef, row1) && parseAllDigitRow(endRef, row2)) {
+                addRange(XLRangeKey{sheetPart, row1, row2, 1, OpenXLSX::MAX_COLS});
+                return;
+            }
+
+            try {
+                XLCellReference a(startRef);
+                XLCellReference b(endRef);
+                addRange(XLRangeKey{sheetPart, a.row(), b.row(), a.column(), b.column()});
+            }
+            catch (...) {
+            }
+        };
+
+        std::function<void(std::string_view)> expandFormula;
+        expandFormula = [&](std::string_view fml) {
+            auto tokens = XLFormulaLexer::tokenize(fml);
+            for (std::size_t idx = 0; idx < tokens.size(); ++idx) {
+                const auto& t = tokens[idx];
+
+                // Unquoted whole-row range like 1:5
+                if (t.kind == XLTokenKind::Number && idx + 2 < tokens.size() && tokens[idx + 1].kind == XLTokenKind::Colon &&
+                    tokens[idx + 2].kind == XLTokenKind::Number)
+                {
+                    uint32_t r1 = 0, r2 = 0;
+                    if (parseAllDigitRow(t.text, r1) && parseAllDigitRow(tokens[idx + 2].text, r2)) {
+                        addRange(XLRangeKey{forceDefaultSheet ? std::string(homeSheet) : std::string{}, r1, r2, 1, OpenXLSX::MAX_COLS});
+                        idx += 2;
+                        continue;
+                    }
+                }
+
+                if (t.kind == XLTokenKind::CellRef) {
+                    if (t.text.find(':') != std::string::npos) {
+                        expandRangeText(t.text);
+                    }
+                    else {
+                        auto k = XLCellKey::parse(t.text, homeSheet, forceDefaultSheet);
+                        if (k.valid()) {
+                            addKey(std::move(k));
+                        }
+                        else if (definedNames != nullptr) {
+                            std::string un = t.text;
+                            std::transform(un.begin(), un.end(), un.begin(), [](unsigned char c) {
+                                return static_cast<char>(std::toupper(c));
+                            });
+                            auto it = definedNames->find(un);
+                            if (it != definedNames->end() && expandingNames.insert(un).second) {
+                                expandFormula(it->second);
+                                expandingNames.erase(un);
+                            }
+                        }
+                    }
+                }
+                else if (t.kind == XLTokenKind::Ident && definedNames != nullptr) {
+                    std::string un = t.text;
+                    std::transform(un.begin(), un.end(), un.begin(), [](unsigned char c) {
+                        return static_cast<char>(std::toupper(c));
+                    });
+                    auto it = definedNames->find(un);
+                    if (it != definedNames->end() && expandingNames.insert(un).second) {
+                        expandFormula(it->second);
+                        expandingNames.erase(un);
+                    }
+                }
+            }
+        };
+
+        expandFormula(formula);
+    }
+
+    void XLCalculationEngine::collectRangeDependents(const XLCellKey& key, std::vector<XLCellKey>& out) const
+    {
+        if (!key.valid()) return;
+
+        auto visitSheet = [&](const std::string& sheetKey) {
+            if (auto sheetIt = m_rangeBuckets.find(sheetKey); sheetIt != m_rangeBuckets.end()) {
+                const uint32_t bucket = key.row >> kRangeBucketShift;
+                if (auto bIt = sheetIt->second.find(bucket); bIt != sheetIt->second.end()) {
+                    for (uint32_t vid : bIt->second) {
+                        const auto& vertex = m_rangeVertices[vid];
+                        if (vertex.range.contains(key.row, key.col)) {
+                            out.insert(out.end(), vertex.dependents.begin(), vertex.dependents.end());
+                        }
+                    }
+                }
+            }
+            if (auto largeIt = m_largeSheetRanges.find(sheetKey); largeIt != m_largeSheetRanges.end()) {
+                for (uint32_t vid : largeIt->second) {
+                    const auto& vertex = m_rangeVertices[vid];
+                    if (vertex.range.contains(key.row, key.col)) {
+                        out.insert(out.end(), vertex.dependents.begin(), vertex.dependents.end());
+                    }
+                }
+            }
+        };
+
+        visitSheet(key.sheet);
     }
 
     // =============================================================================
@@ -349,10 +547,16 @@ namespace OpenXLSX
     {
         if (m_suppressExternalDirty) return;
 
-        XLCellKey key = makeKey(row, col, sheet);
         // Ignore single-sheet engine events for other sheets when multi is false.
         if (!m_multiSheet && !sheet.empty() && !m_defaultSheet.empty() && sheet != m_defaultSheet) return;
 
+        // (row == 0 && col == 0) signals a structural sheet mutation (row/column insert/delete).
+        if (row == 0 && col == 0) {
+            rebuild();
+            return;
+        }
+
+        XLCellKey key = makeKey(row, col, sheet);
         if (formulaChanged) {
             updateFormulaCell(key);
         }
@@ -438,6 +642,9 @@ namespace OpenXLSX
     {
         m_nodes.clear();
         m_dependents.clear();
+        m_rangeVertices.clear();
+        m_rangeBuckets.clear();
+        m_largeSheetRanges.clear();
         m_lastStatus = XLCalcStatus::Empty;
         if (m_useMaps)
             rebuildFromMaps();
@@ -451,9 +658,34 @@ namespace OpenXLSX
     void XLCalculationEngine::rebuildDependentsIndex()
     {
         m_dependents.clear();
+        m_rangeVertices.clear();
+        m_rangeBuckets.clear();
+        m_largeSheetRanges.clear();
+
+        std::unordered_map<XLRangeKey, uint32_t, XLRangeKeyHash> rangeToVertex;
+
         for (const auto& [cell, node] : m_nodes) {
             for (const auto& dep : node.deps) {
                 m_dependents[dep].push_back(cell);
+            }
+            for (const auto& rk : node.rangeDeps) {
+                auto [it, inserted] = rangeToVertex.emplace(rk, static_cast<uint32_t>(m_rangeVertices.size()));
+                if (inserted) {
+                    const uint32_t vid = it->second;
+                    m_rangeVertices.push_back(RangeVertex{rk, {cell}});
+                    const uint32_t b1 = rk.r1 >> kRangeBucketShift;
+                    const uint32_t b2 = rk.r2 >> kRangeBucketShift;
+                    if (b2 - b1 <= kMaxBucketsPerRange) {
+                        auto& sheetBuckets = m_rangeBuckets[rk.sheet];
+                        for (uint32_t b = b1; b <= b2; ++b) sheetBuckets[b].push_back(vid);
+                    }
+                    else {
+                        m_largeSheetRanges[rk.sheet].push_back(vid);
+                    }
+                }
+                else {
+                    m_rangeVertices[it->second].dependents.push_back(cell);
+                }
             }
         }
     }
@@ -471,15 +703,7 @@ namespace OpenXLSX
             Node node;
             node.formula               = formula;
             const std::string ctxSheet = key.sheet.empty() ? m_defaultSheet : key.sheet;
-            node.deps                  = extractDepsForContext(formula, ctxSheet);
-            if (m_multiSheet) {
-                for (auto& d : node.deps) {
-                    if (d.sheet.empty()) d.sheet = ctxSheet;
-                }
-            }
-            else {
-                for (auto& d : node.deps) d.sheet.clear();
-            }
+            extractDepsAndRangesForContext(formula, ctxSheet, node.deps, node.rangeDeps);
             node.dirty = true;
             m_nodes.emplace(std::move(key), std::move(node));
         }
@@ -504,17 +728,9 @@ namespace OpenXLSX
                 auto key = makeKey(ref.row(), ref.column(), sheetName);
 
                 Node node;
-                node.formula = std::move(formula);
+                node.formula           = std::move(formula);
                 const std::string home = m_multiSheet ? sheetName : (sheetName.empty() ? m_defaultSheet : sheetName);
-                node.deps              = extractDepsForContext(node.formula, home);
-                if (m_multiSheet) {
-                    for (auto& d : node.deps) {
-                        if (d.sheet.empty()) d.sheet = sheetName;
-                    }
-                }
-                else {
-                    for (auto& d : node.deps) d.sheet.clear();
-                }
+                extractDepsAndRangesForContext(node.formula, home, node.deps, node.rangeDeps);
                 node.dirty = true;
                 m_nodes.emplace(std::move(key), std::move(node));
             }
@@ -582,14 +798,7 @@ namespace OpenXLSX
         const std::string home = key.sheet.empty() ? m_defaultSheet : key.sheet;
         Node              node;
         node.formula = std::move(formula);
-        node.deps    = extractDepsForContext(node.formula, home);
-        if (m_multiSheet) {
-            for (auto& d : node.deps)
-                if (d.sheet.empty()) d.sheet = home;
-        }
-        else {
-            for (auto& d : node.deps) d.sheet.clear();
-        }
+        extractDepsAndRangesForContext(node.formula, home, node.deps, node.rangeDeps);
         node.dirty    = true;
         node.hasCache = false;
         node.color    = VisitColor::White;
@@ -721,11 +930,17 @@ namespace OpenXLSX
                 itNode->second.color    = VisitColor::White;
             }
 
-            // Look up dependents under both multi and local key forms.
-            auto pushDeps = [&](const XLCellKey& k) {
-                auto it = m_dependents.find(k);
-                if (it == m_dependents.end()) return;
-                for (const auto& dep : it->second) {
+            // Look up point and range dependents under both multi and local key forms.
+            std::vector<XLCellKey> rangeHits;
+            auto                   pushDeps = [&](const XLCellKey& k) {
+                if (auto it = m_dependents.find(k); it != m_dependents.end()) {
+                    for (const auto& dep : it->second) {
+                        if (visited.insert(dep).second) q.push(dep);
+                    }
+                }
+                rangeHits.clear();
+                collectRangeDependents(k, rangeHits);
+                for (const auto& dep : rangeHits) {
                     if (visited.insert(dep).second) q.push(dep);
                 }
             };
@@ -802,20 +1017,35 @@ namespace OpenXLSX
 
     std::vector<XLCellKey> XLCalculationEngine::dependents(const XLCellKey& cell) const
     {
-        XLCellKey key = normalizeLookupKey(cell);
-        auto      it  = m_dependents.find(key);
-        if (it == m_dependents.end() && !key.sheet.empty()) {
+        XLCellKey                                    key = normalizeLookupKey(cell);
+        std::vector<XLCellKey>                       result;
+        std::unordered_set<XLCellKey, XLCellKeyHash> seen;
+
+        auto appendForKey = [&](const XLCellKey& k) {
+            if (auto it = m_dependents.find(k); it != m_dependents.end()) {
+                for (const auto& d : it->second) {
+                    if (seen.insert(d).second) result.push_back(d);
+                }
+            }
+            std::vector<XLCellKey> rangeHits;
+            collectRangeDependents(k, rangeHits);
+            for (const auto& d : rangeHits) {
+                if (seen.insert(d).second) result.push_back(d);
+            }
+        };
+
+        appendForKey(key);
+        if (!key.sheet.empty()) {
             XLCellKey local = key;
             local.sheet.clear();
-            it = m_dependents.find(local);
+            appendForKey(local);
         }
-        if (it == m_dependents.end() && key.sheet.empty() && !m_defaultSheet.empty()) {
+        if (key.sheet.empty() && !m_defaultSheet.empty()) {
             XLCellKey named = key;
             named.sheet     = m_defaultSheet;
-            it              = m_dependents.find(named);
+            appendForKey(named);
         }
-        if (it == m_dependents.end()) return {};
-        return it->second;
+        return result;
     }
 
     std::vector<XLCellKey> XLCalculationEngine::dependents(std::string_view a1) const

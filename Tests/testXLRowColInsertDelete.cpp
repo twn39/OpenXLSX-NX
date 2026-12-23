@@ -356,4 +356,162 @@ TEST_CASE("XLRowColInsertDeleteTests", "[XLRowColInsertDelete]")
 
         doc.close();
     }
+
+    SECTION("cross-sheet protection, absolute refs, #REF!, and definedNames sync")
+    {
+        std::string path = OpenXLSX::TestHelpers::getUniqueFilename("__testShift_crossSheet") + ".xlsx";
+        XLDocument  doc;
+        doc.create(path, XLForceOverwrite);
+        auto s1 = doc.workbook().worksheet("Sheet1");
+        doc.workbook().addWorksheet("Sheet2");
+        doc.workbook().addWorksheet("S2");
+        auto s2 = doc.workbook().worksheet("Sheet2");
+
+        s1.cell("A5").value()   = 100;
+        s1.cell("B2").formula() = "=$A$5+Sheet2!A5+S2!A5+LOG10(100)";
+        s1.cell("B3").formula() = "=A2+SUM(A2:A3)";
+        s2.cell("C1").formula() = "=Sheet1!$A$5+Sheet1!A2";
+        doc.workbook().definedNames().append("TargetCell", "Sheet1!$A$5");
+
+        // Insert 2 rows at row 4: A5 -> A7, Sheet2!A5 & S2!A5 untouched, LOG10 untouched
+        s1.insertRow(4, 2);
+        REQUIRE(s1.cell("B2").formula().get() == "=$A$7+Sheet2!A5+S2!A5+LOG10(100)");
+        REQUIRE(s2.cell("C1").formula().get() == "=Sheet1!$A$7+Sheet1!A2");
+        REQUIRE(doc.workbook().definedNames().get("TargetCell").refersTo() == "Sheet1!$A$7");
+
+        // Delete rows 2..3 (count=2): B2/B3 removed; Sheet2's Sheet1!A2 -> Sheet1!#REF!, Sheet1!$A$7 -> Sheet1!$A$5
+        s1.cell("B1").formula() = "=A2+SUM(A2:A3)+A7";
+        s1.deleteRow(2, 2);
+        REQUIRE(s1.cell("B1").formula().get() == "=#REF!+SUM(#REF!)+A5");
+        REQUIRE(s2.cell("C1").formula().get() == "=Sheet1!$A$5+Sheet1!#REF!");
+
+        doc.close();
+        std::remove(path.c_str());
+    }
+
+    SECTION("shared formula split by row delete materializes without silent corruption")
+    {
+        std::string path = OpenXLSX::TestHelpers::getUniqueFilename("__testShift_sharedFormula") + ".xlsx";
+        XLDocument  doc;
+        doc.create(path, XLForceOverwrite);
+        auto wks = doc.workbook().worksheet("Sheet1");
+
+        wks.cell("B1").value() = 10;
+        wks.cell("B2").value() = 20;
+        wks.cell("B3").value() = 30;
+        wks.cell("B4").value() = 40;
+        // Build OOXML shared formula group D3:D6 with master D3 = B1 (followers D4=B2, D5=B3, D6=B4)
+        wks.cell("D3").formula() = "B1";
+        wks.cell("D4").formula() = "";
+        wks.cell("D5").formula() = "";
+        wks.cell("D6").formula() = "";
+        XMLNode sd = wks.xmlDocument().document_element().child("sheetData");
+        for (XMLNode row : sd.children("row")) {
+            uint32_t r = row.attribute("r").as_uint();
+            if (r < 3 || r > 6) continue;
+            for (XMLNode c : row.children("c")) {
+                if (std::string_view(c.attribute("r").value()) != ("D" + std::to_string(r))) continue;
+                XMLNode f = c.child("f");
+                if (f.empty()) f = c.append_child("f");
+                f.append_attribute("t").set_value("shared");
+                f.append_attribute("si").set_value("0");
+                if (r == 3) {
+                    f.append_attribute("ref").set_value("D3:D6");
+                    f.text().set("B1");
+                }
+                else {
+                    f.text().set("");
+                }
+            }
+        }
+
+        // Delete row 5: D6 (which referenced B4) moves to D5 and must still reference B4, NOT B3!
+        wks.deleteRow(5, 1);
+
+        REQUIRE(wks.cell("D3").formula().get() == "B1");
+        REQUIRE(wks.cell("D4").formula().get() == "B2");
+        REQUIRE(wks.cell("D5").formula().get() == "B4");
+
+        doc.close();
+        std::remove(path.c_str());
+    }
+
+    SECTION("conditional formatting, hyperlinks, comments, and tables shift together")
+    {
+        std::string path = OpenXLSX::TestHelpers::getUniqueFilename("__testShift_subsystems") + ".xlsx";
+        XLDocument  doc;
+        doc.create(path, XLForceOverwrite);
+        auto wks = doc.workbook().worksheet("Sheet1");
+
+        wks.cell("A3").value() = "Name";
+        wks.cell("B3").value() = "Val";
+        wks.cell("A4").value() = "x";
+        wks.cell("B4").value() = 42;
+
+        wks.tables().add("Tbl1", "A3:B4");
+        wks.addHyperlink("A4", "https://example.com");
+        wks.comments().set("B4", "Note on B4", "Author");
+        wks.addConditionalFormatting("B4:B6", XLFormulaRule("=B4>10"));
+
+        wks.insertRow(2, 2);
+
+        REQUIRE(wks.tables()[0].rangeReference() == "A5:B6");
+        REQUIRE_FALSE(wks.hasHyperlink("A4"));
+        REQUIRE(wks.hasHyperlink("A6"));
+        REQUIRE(wks.comments().get("B6") == "Note on B4");
+        REQUIRE(wks.conditionalFormats()[0].sqref() == "B6:B8");
+        REQUIRE(wks.conditionalFormats()[0].cfRules()[0].formula() == "=B6>10");
+
+        doc.close();
+        std::remove(path.c_str());
+    }
+
+    SECTION("sheet name quoting and formula sheet-rename rules match Excel")
+    {
+        REQUIRE(quoteSheetNameIfNeeded("Sheet1") == "Sheet1");
+        REQUIRE(quoteSheetNameIfNeeded("Sheet_1.a") == "Sheet_1.a");
+        REQUIRE(quoteSheetNameIfNeeded("My Sheet") == "'My Sheet'");
+        REQUIRE(quoteSheetNameIfNeeded("Q1-2026") == "'Q1-2026'");
+        REQUIRE(quoteSheetNameIfNeeded("Bob's") == "'Bob''s'");
+        REQUIRE(quoteSheetNameIfNeeded("2026Data") == "'2026Data'");
+        REQUIRE(quoteSheetNameIfNeeded("TRUE") == "'TRUE'");
+        REQUIRE(quoteSheetNameIfNeeded("false") == "'false'");
+        REQUIRE(quoteSheetNameIfNeeded("A1") == "'A1'");
+        REQUIRE(quoteSheetNameIfNeeded("XFD1") == "'XFD1'");
+        REQUIRE(quoteSheetNameIfNeeded("XFE1") == "XFE1");
+        REQUIRE(quoteSheetNameIfNeeded("R") == "'R'");
+        REQUIRE(quoteSheetNameIfNeeded("C") == "'C'");
+        REQUIRE(quoteSheetNameIfNeeded("RC") == "'RC'");
+        REQUIRE(quoteSheetNameIfNeeded("R1_data") == "'R1_data'");
+        REQUIRE(quoteSheetNameIfNeeded("C16384Z") == "'C16384Z'");
+        REQUIRE(quoteSheetNameIfNeeded("C16385Z") == "C16385Z");
+
+        // String literal and longer prefix MySheet1! must remain untouched
+        REQUIRE(rewriteSheetNameInFormula("=Sheet1!A1+MySheet1!A1+\"Sheet1!A1\"", "Sheet1", "Q1-2026") ==
+                "='Q1-2026'!A1+MySheet1!A1+\"Sheet1!A1\"");
+        REQUIRE(rewriteSheetNameInFormula("='Bob''s'!B2:B5", "Bob's", "Data") == "=Data!B2:B5");
+    }
+
+    SECTION("cmdResetCalcChain removes calcChain part, override, and relationship")
+    {
+        std::string path = OpenXLSX::TestHelpers::getUniqueFilename("__testShift_calcChain") + ".xlsx";
+        XLDocument  doc;
+        doc.create(path, XLForceOverwrite);
+        doc.archive().addEntry("xl/calcChain.xml", "<calcChain xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>");
+        doc.contentTypes().addOverride("/xl/calcChain.xml", XLContentType::CalculationChain);
+        doc.workbookRelationships().addRelationship(XLRelationshipType::CalculationChain, "calcChain.xml");
+
+        doc.cmdResetCalcChain();
+
+        REQUIRE_FALSE(doc.archive().hasEntry("xl/calcChain.xml"));
+        REQUIRE_FALSE(doc.contentTypes().hasOverride("/xl/calcChain.xml"));
+        bool hasCalcRel = false;
+        for (const auto& rel : doc.workbookRelationships().relationships()) {
+            if (rel.type() == XLRelationshipType::CalculationChain) hasCalcRel = true;
+        }
+        REQUIRE_FALSE(hasCalcRel);
+
+        doc.close();
+        std::remove(path.c_str());
+    }
 }

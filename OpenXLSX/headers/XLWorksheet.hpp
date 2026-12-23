@@ -8,6 +8,7 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include <array>
 #include <optional>
 #include <memory>
 
@@ -52,7 +53,7 @@ namespace OpenXLSX
     class XLTableCollection;
     class XLThreadedComments;
 
-    const std::vector<std::string_view> XLWorksheetNodeOrder = {    // worksheet XML root node required child sequence
+    inline constexpr std::array<std::string_view, 40> XLWorksheetNodeOrder = {    // worksheet XML root node required child sequence
         "sheetPr",
         "dimension",
         "sheetViews",
@@ -94,7 +95,7 @@ namespace OpenXLSX
         "pivotTables",
         "extLst"};
 
-    const std::vector<std::string_view> XLSheetViewNodeOrder = {    // worksheet XML <sheetView> child sequence
+    inline constexpr std::array<std::string_view, 4> XLSheetViewNodeOrder = {    // worksheet XML <sheetView> child sequence
         "pane",
         "selection",
         "pivotSelection",
@@ -662,44 +663,9 @@ namespace OpenXLSX
 
         XMLNode prepareSheetViewForPanes();
 
-        // ── Row/Column structural shift helpers ──────────────────────────────
-        // Each helper updates one subsystem for a row or column shift.
-        // rowDelta / colDelta > 0 means insert (push out); < 0 means delete (pull in).
-        // fromRow / fromCol is the 1-based first affected coordinate.
-
-        /// Rewrite a single cell address string (e.g. "B3") applying row/col offsets.
-        /// Absolute-reference components (prefixed with '$') are left unchanged.
-        [[nodiscard]] static std::string
-            shiftCellRef(std::string_view ref, int32_t rowDelta, int32_t colDelta, uint32_t fromRow, uint16_t fromCol);
-
-        /// Tokenize a formula and rewrite every CellRef/Range token using shiftCellRef.
-        [[nodiscard]] static std::string
-            shiftFormulaRefs(std::string_view formula, int32_t rowDelta, int32_t colDelta, uint32_t fromRow, uint16_t fromCol);
-
-        /// Shift <row r=N> and <c r="XN"> attributes in sheetData.
-        void shiftSheetDataRows(int32_t delta, uint32_t fromRow);
-
-        /// Shift column letters in all cell refs and update the <cols> node.
-        void shiftSheetDataCols(int32_t delta, uint16_t fromCol);
-
-        /// Update min/max attributes of each <col> element inside <cols>.
-        void shiftColsNode(int32_t delta, uint16_t fromCol);
-
-        /// Rewrite all formula cells in the sheet.
-        void shiftFormulas(int32_t rowDelta, int32_t colDelta, uint32_t fromRow, uint16_t fromCol);
-
-        /// Adjust xdr:oneCellAnchor / xdr:twoCellAnchor row+col indices in the drawing.
-        void shiftDrawingAnchors(int32_t rowDelta, int32_t colDelta, uint32_t fromRow, uint16_t fromCol);
-
-        /// Update sqref attributes in every <dataValidation> node.
-        void shiftDataValidations(int32_t rowDelta, int32_t colDelta, uint32_t fromRow, uint16_t fromCol);
-
-        /// Update the <autoFilter ref="…"> attribute if present.
-        void shiftAutoFilter(int32_t rowDelta, int32_t colDelta, uint32_t fromRow, uint16_t fromCol);
-
     private:
         std::unique_ptr<XLWorksheetImpl> m_impl;
-        inline static const std::vector<std::string_view>& m_nodeOrder = XLWorksheetNodeOrder;
+        static constexpr auto&           m_nodeOrder = XLWorksheetNodeOrder;
 
         // O(1) Hint Cache for cell node DOM traversal
         mutable uint32_t                                   m_hintRowNumber{0};

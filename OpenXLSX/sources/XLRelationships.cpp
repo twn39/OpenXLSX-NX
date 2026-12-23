@@ -307,13 +307,25 @@ XLRelationshipItem XLRelationships::relationshipById(std::string_view id) const
  */
 XLRelationshipItem XLRelationships::relationshipByTarget(std::string_view target, bool throwIfNotFound) const
 {
-    // Rationale: Convert to absolute path and normalize to resolve . and .. entries for consistent comparison.
-    const std::string absoluteTarget =
-        eliminateDotAndDotDotFromPath(!target.empty() && target.front() == '/' ? target : m_path + std::string(target));
+    const bool        isExternalTarget = (target.find("://") != std::string_view::npos);
+    const std::string absoluteTarget   = isExternalTarget
+                                             ? std::string(target)
+                                             : eliminateDotAndDotDotFromPath(!target.empty() && target.front() == '/' ? target : m_path + std::string(target));
 
     XMLNode relationshipNode = xmlDocument().document_element().first_child_of_type(pugi::node_element);
     while (!relationshipNode.empty()) {
         std::string relationTarget = relationshipNode.attribute("Target").value();
+        const bool  isExternalRel  = (std::string_view(relationshipNode.attribute("TargetMode").value()) == "External") ||
+                                    (relationTarget.find("://") != std::string::npos);
+        if (isExternalRel) {
+            if (isExternalTarget && relationTarget == target) return XLRelationshipItem(relationshipNode);
+            relationshipNode = relationshipNode.next_sibling_of_type(pugi::node_element);
+            continue;
+        }
+        if (isExternalTarget) {
+            relationshipNode = relationshipNode.next_sibling_of_type(pugi::node_element);
+            continue;
+        }
         if (relationTarget.empty() || relationTarget.front() != '/') relationTarget = m_path + relationTarget;
         relationTarget = eliminateDotAndDotDotFromPath(relationTarget);
 

@@ -52,6 +52,10 @@ void XLDocument::cmdResetCalcChain()
         return theItem.getXmlPath() == "xl/calcChain.xml";
     });
     if (item != m_data.end()) m_data.erase(item);
+    if (m_contentTypes.hasOverride("/xl/calcChain.xml")) m_contentTypes.deleteOverride("/xl/calcChain.xml");
+    for (const auto& rel : m_wbkRelationships.relationships()) {
+        if (rel.type() == XLRelationshipType::CalculationChain) m_wbkRelationships.deleteRelationship(rel);
+    }
 }
 
 void XLDocument::cmdSetFullCalcOnLoad()

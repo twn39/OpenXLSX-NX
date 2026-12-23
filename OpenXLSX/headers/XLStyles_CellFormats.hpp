@@ -21,6 +21,7 @@
 #include "XLXmlFile.hpp"
 #include "XLXmlParser.hpp"
 
+#include <array>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -364,8 +365,8 @@ namespace OpenXLSX
 
     private:                                                                // ---------- Private Member Variables ---------- //
         std::unique_ptr<XMLNode>                          m_cellFormatNode; /**< An XMLNode object with the cell format (xf) item */
-        bool                                              m_permitXfId{false};
-        inline static const std::vector<std::string_view> m_nodeOrder = {"alignment", "protection"};
+        bool                                             m_permitXfId{false};
+        static constexpr std::array<std::string_view, 2> m_nodeOrder = {"alignment", "protection"};
     };
 
     /**

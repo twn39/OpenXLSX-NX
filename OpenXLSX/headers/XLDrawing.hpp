@@ -12,6 +12,7 @@
 #define OPENXLSX_XLDRAWING_HPP
 
 // ===== External Includes ===== //
+#include <array>
 #include <cstdint>    // uint8_t, uint16_t, uint32_t
 #include <gsl/pointers>
 #include <ostream>    // std::basic_ostream
@@ -126,8 +127,8 @@ namespace OpenXLSX
         bool setColumn(uint16_t newColumn);
 
     private:
-        mutable XMLNode                                   m_clientDataNode; /**< An XMLNode object with the x:ClientData item */
-        inline static const std::vector<std::string_view> m_nodeOrder =
+        mutable XMLNode                                  m_clientDataNode; /**< An XMLNode object with the x:ClientData item */
+        static constexpr std::array<std::string_view, 8> m_nodeOrder =
             {"x:MoveWithCells", "x:SizeWithCells", "x:Anchor", "x:AutoFill", "x:TextVAlign", "x:TextHAlign", "x:Row", "x:Column"};
     };
 
@@ -205,16 +206,16 @@ namespace OpenXLSX
 
     private:
         mutable std::string  m_style;    // mutable so getter functions can update it from m_styleAttribute if the latter is not empty
-        mutable XMLAttribute m_styleAttribute;
-        inline static const std::vector<std::string_view> m_nodeOrder = {"position",
-                                                                         "margin-left",
-                                                                         "margin-top",
-                                                                         "width",
-                                                                         "height",
-                                                                         "mso-wrap-style",
-                                                                         "mso-fit-shape-to-text",    // Added for auto-size support
-                                                                         "v-text-anchor",
-                                                                         "visibility"};
+        mutable XMLAttribute                             m_styleAttribute;
+        static constexpr std::array<std::string_view, 9> m_nodeOrder = {"position",
+                                                                        "margin-left",
+                                                                        "margin-top",
+                                                                        "width",
+                                                                        "height",
+                                                                        "mso-wrap-style",
+                                                                        "mso-fit-shape-to-text",    // Added for auto-size support
+                                                                        "v-text-anchor",
+                                                                        "visibility"};
     };
 
     class OPENXLSX_EXPORT XLShape
@@ -284,8 +285,8 @@ namespace OpenXLSX
         bool setStyle(XLShapeStyle const& newStyle);
 
     private:
-        mutable XMLNode                                   m_shapeNode; /**< An XMLNode object with the v:shape item */
-        inline static const std::vector<std::string_view> m_nodeOrder =
+        mutable XMLNode                                  m_shapeNode; /**< An XMLNode object with the v:shape item */
+        static constexpr std::array<std::string_view, 6> m_nodeOrder =
             {"v:shadow", "v:fill", "v:stroke", "v:path", "v:textbox", "x:ClientData"};
     };
 

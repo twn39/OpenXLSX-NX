@@ -283,15 +283,56 @@ namespace OpenXLSX
     private:
         enum class VisitColor : uint8_t { White = 0, Gray, Black };
 
+        struct XLRangeKey
+        {
+            std::string sheet;
+            uint32_t    r1{0};
+            uint32_t    r2{0};
+            uint16_t    c1{0};
+            uint16_t    c2{0};
+
+            [[nodiscard]] bool contains(uint32_t row, uint16_t col) const noexcept
+            {
+                return row >= r1 && row <= r2 && col >= c1 && col <= c2;
+            }
+
+            [[nodiscard]] bool operator==(const XLRangeKey& other) const noexcept
+            {
+                return r1 == other.r1 && r2 == other.r2 && c1 == other.c1 && c2 == other.c2 && sheet == other.sheet;
+            }
+        };
+
+        struct XLRangeKeyHash
+        {
+            size_t operator()(const XLRangeKey& k) const noexcept
+            {
+                size_t h = std::hash<uint64_t>{}((static_cast<uint64_t>(k.r1) << 32) | k.r2);
+                h ^= std::hash<uint32_t>{}((static_cast<uint32_t>(k.c1) << 16) | k.c2) + 0x9e3779b9 + (h << 6) + (h >> 2);
+                h ^= std::hash<std::string>{}(k.sheet) + 0x9e3779b9 + (h << 6) + (h >> 2);
+                return h;
+            }
+        };
+
+        struct RangeVertex
+        {
+            XLRangeKey             range;
+            std::vector<XLCellKey> dependents;
+        };
+
         struct Node
         {
-            std::string            formula;
-            std::vector<XLCellKey> deps;
-            XLCellValue            cached;
-            bool                   hasCache{false};
-            bool                   dirty{true};
-            VisitColor             color{VisitColor::White};
+            std::string             formula;
+            std::vector<XLCellKey>  deps;
+            std::vector<XLRangeKey> rangeDeps;
+            XLCellValue             cached;
+            bool                    hasCache{false};
+            bool                    dirty{true};
+            VisitColor              color{VisitColor::White};
         };
+
+        static constexpr uint32_t kRangeBucketShift     = 8;     // 256 rows per spatial bucket
+        static constexpr uint32_t kMaxBucketsPerRange   = 64;    // >16,384 rows routed to sheet-wide list
+        static constexpr size_t   kPointExpandThreshold = 64;    // ranges >64 cells use range vertices
 
         XLCellValue calcCellValueImpl(const XLCellKey& cell, int depth);
         XLCellValue readInputValue(const XLCellKey& cell) const;
@@ -309,8 +350,12 @@ namespace OpenXLSX
         void        attachDocumentListener();
         void        detachDocumentListener();
         void        onExternalCellChange(std::string_view sheet, uint32_t row, uint16_t col, bool formulaChanged);
-        std::vector<XLCellKey> extractDepsForContext(std::string_view formula, std::string_view homeSheet) const;
-        std::string            readLiveFormula(const XLCellKey& key) const;
+        void        extractDepsAndRangesForContext(std::string_view         formula,
+                                                   std::string_view         homeSheet,
+                                                   std::vector<XLCellKey>&  outDeps,
+                                                   std::vector<XLRangeKey>& outRanges) const;
+        void        collectRangeDependents(const XLCellKey& key, std::vector<XLCellKey>& out) const;
+        std::string readLiveFormula(const XLCellKey& key) const;
 
         XLWorksheet*         m_worksheet{nullptr};
         XLDocument*          m_document{nullptr};
@@ -324,8 +369,11 @@ namespace OpenXLSX
         XLFormulaEngine      m_engine{};
         std::unordered_map<std::string, std::string> m_definedNames;    ///< UPPER name → refersTo
 
-        std::unordered_map<XLCellKey, Node, XLCellKeyHash>              m_nodes;
-        std::unordered_map<XLCellKey, std::vector<XLCellKey>, XLCellKeyHash> m_dependents;
+        std::unordered_map<XLCellKey, Node, XLCellKeyHash>                                     m_nodes;
+        std::unordered_map<XLCellKey, std::vector<XLCellKey>, XLCellKeyHash>                   m_dependents;
+        std::vector<RangeVertex>                                                               m_rangeVertices;
+        std::unordered_map<std::string, std::unordered_map<uint32_t, std::vector<uint32_t>>>   m_rangeBuckets;
+        std::unordered_map<std::string, std::vector<uint32_t>>                                 m_largeSheetRanges;
         XLCalcStatus                                                    m_lastStatus{XLCalcStatus::Empty};
         bool                                                            m_circularSeen{false};
         bool                                                            m_suppressExternalDirty{false};    ///< ignore self write-back notifies

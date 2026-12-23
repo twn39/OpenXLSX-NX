@@ -223,6 +223,7 @@ namespace OpenXLSX
          * @return
          */
         static bool              isEqual(const XLCell& lhs, const XLCell& rhs);
+        XLDocument&              parentDocument() const;
         XMLNode m_cellNode;      /**< A pointer to the root XMLNode for the cell. */
         XLSharedStringsRef       m_sharedStrings; /**< */
         XLCellValueProxy         m_valueProxy;    /**< */

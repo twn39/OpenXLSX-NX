@@ -11,6 +11,7 @@
 // ===== External Includes ===== //
 #include <algorithm>
 #include <ankerl/unordered_dense.h>
+#include <array>
 #include <fmt/format.h>
 #include <gsl/gsl>
 #include <iterator>
@@ -22,6 +23,7 @@
 
 // ===== OpenXLSX Includes ===== //
 #include "XLDocument.hpp"
+#include "XLFormulaEngine.hpp"
 #include "XLSheet.hpp"
 #include "XLStyles.hpp"
 #include "XLStyles_Internal.hpp"
@@ -45,7 +47,7 @@ namespace
      * Reference: ECMA-376 Part 1, Section 18.2.27
      * Note: mc:AlternateContent often appears before workbookProtection in modern Excel files.
      */
-    const std::vector<std::string_view> XLWorkbookNodeOrder = {
+    constexpr std::array<std::string_view, 21> XLWorkbookNodeOrder = {
         "fileVersion",    "fileSharing",         "workbookPr",     "mc:AlternateContent",
         "xr:revisionPtr", "workbookProtection",  "bookViews",      "sheets",
         "functionGroups", "externalReferences",  "definedNames",   "calcPr",
@@ -686,26 +688,11 @@ bool XLWorkbook::chartsheetExists(std::string_view sheetName) const
 
 void XLWorkbook::updateSheetReferences(std::string_view oldName, std::string_view newName)
 {
-    std::string oldNameTemp(oldName);
-    std::string newNameTemp(newName);
-
-    if (oldName.find(' ') != std::string_view::npos) oldNameTemp = fmt::format("'{}'", oldName);
-    if (newName.find(' ') != std::string_view::npos) newNameTemp = fmt::format("'{}'", newName);
-
-    oldNameTemp += '!';
-    newNameTemp += '!';
-
     XMLNode definedName = xmlDocument().document_element().child("definedNames").first_child_of_type(pugi::node_element);
     for (; not definedName.empty(); definedName = definedName.next_sibling_of_type(pugi::node_element)) {
         std::string formula = definedName.text().get();
-        if (formula.find('[') == std::string::npos and formula.find(']') == std::string::npos) {
-            size_t pos = 0;
-            while ((pos = formula.find(oldNameTemp, pos)) != std::string::npos) {
-                formula.replace(pos, oldNameTemp.length(), newNameTemp);
-                pos += newNameTemp.length();
-            }
-            definedName.text().set(formula.c_str());
-        }
+        std::string updated = rewriteSheetNameInFormula(formula, oldName, newName);
+        if (updated != formula) definedName.text().set(updated.c_str());
     }
 }
 

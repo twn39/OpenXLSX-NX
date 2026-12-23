@@ -298,7 +298,7 @@ void XLFormulaProxy::setFormulaString(const char* formulaString, bool resetValue
     // END pull request #189
 
     // ===== Trigger document formula recalculation + calc-engine listeners
-    auto& doc = const_cast<XLDocument&>(m_cell->m_sharedStrings.get().parentDoc());
+    auto& doc = m_cell->parentDocument();
     doc.setFormulaNeedsRecalculation(true);
     try {
         std::string sheet;
@@ -332,7 +332,7 @@ XLFormula XLFormulaProxy::getFormula() const
 
             // Try to get XLDocument
             // We use friendship or public access if available. Since we are in the library, we can access internals.
-            auto&   doc       = const_cast<XLDocument&>(m_cell->m_sharedStrings.get().parentDoc());
+            auto&   doc       = m_cell->parentDocument();
             XMLNode sheetData = m_cellNode->parent().parent();
             void*   sheetKey  = sheetData.internal_object();
 
@@ -344,7 +344,7 @@ XLFormula XLFormulaProxy::getFormula() const
                 for (auto row : sheetData.children("row")) {
                     for (auto cell : row.children("c")) {
                         XMLNode f = cell.child("f");
-                        if (!f.empty() && std::string(f.attribute("t").value()) == "shared" && !f.text().empty()) {
+                        if (!f.empty() && std::string_view(f.attribute("t").value()) == "shared" && !std::string_view(f.text().get()).empty()) {
                             uint32_t sharedIndex = f.attribute("si").as_uint();
                             auto     masterRef   = XLCellReference(cell.attribute("r").value());
 

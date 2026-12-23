@@ -95,7 +95,23 @@ namespace OpenXLSX
         double      number{0.0};       ///< Pre-parsed numeric value when kind == Number
         bool        boolean{false};    ///< Pre-parsed bool when kind == Bool
         std::size_t offset{0};         ///< Position in the formula string
+        std::size_t length{0};         ///< Raw byte length in the formula string
     };
+
+    /**
+     * @brief Quote an Excel worksheet name with single quotes when required by Excel formula rules.
+     * @details Doubles embedded single quotes and quotes names containing non-word/dot characters,
+     *          leading digits/dots/emoji, TRUE/FALSE, valid A1 cell addresses, or valid R1C1 prefixes.
+     */
+    OPENXLSX_EXPORT std::string quoteSheetNameIfNeeded(std::string_view sheetName);
+
+    /**
+     * @brief Rewrite sheet-qualified references matching @p oldName to @p newName inside a formula.
+     * @details Uses XLFormulaLexer so string literals and partial sheet-name prefixes are untouched.
+     */
+    OPENXLSX_EXPORT std::string rewriteSheetNameInFormula(std::string_view formula,
+                                                          std::string_view oldName,
+                                                          std::string_view newName);
 
     /**
      * @brief Tokenises a raw Excel formula string (with or without leading '=').

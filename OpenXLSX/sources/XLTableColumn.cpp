@@ -10,6 +10,7 @@
 
 #include "XLTableColumn.hpp"
 #include "XLUtilities.hpp"
+#include <array>
 #include <string>
 #include <vector>
 
@@ -72,7 +73,7 @@ namespace OpenXLSX
             setAttr(m_node, "totalsRowLabel", std::string(label));
     }
 
-    const std::vector<std::string_view> ColumnNodeOrder = {"calculatedColumnFormula", "totalsRowFormula", "xmlColumnPr", "extLst"};
+    constexpr std::array<std::string_view, 4> ColumnNodeOrder = {"calculatedColumnFormula", "totalsRowFormula", "xmlColumnPr", "extLst"};
 
     std::string XLTableColumn::totalsRowFormula() const
     {

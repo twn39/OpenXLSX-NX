@@ -22,6 +22,7 @@
 #include "XLColor.hpp"
 #include "XLXmlParser.hpp"
 
+#include <array>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -242,8 +243,8 @@ namespace OpenXLSX
         std::string summary() const;
 
     private:                                                            // ---------- Private Member Variables ---------- //
-        std::unique_ptr<XMLNode>                          m_borderNode; /**< An XMLNode object with the font item */
-        inline static const std::vector<std::string_view> m_nodeOrder =
+        std::unique_ptr<XMLNode>                         m_borderNode; /**< An XMLNode object with the font item */
+        static constexpr std::array<std::string_view, 7> m_nodeOrder =
             {"left", "right", "top", "bottom", "diagonal", "vertical", "horizontal"};
     };
 

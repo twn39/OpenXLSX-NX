@@ -93,15 +93,14 @@ void XLSlicerCollection::load() const
     m_slicers.clear();
 
     // ── Gather all slicer XML paths from worksheet relationships ──────────────
-    auto& ws  = *const_cast<XLWorksheet*>(m_worksheet);
-    auto& rels = ws.relationships();  // friend access
+    auto& rels = m_worksheet->relationships();    // friend access
     for (const auto& rel : rels.relationships()) {
         if (rel.type() != XLRelationshipType::Slicer) continue;
 
         std::string target  = rel.target();
         std::string absPath = eliminateDotAndDotDotFromPath("xl/worksheets/" + target);
 
-        auto& doc = const_cast<XLDocument&>(m_worksheet->parentDoc());
+        auto& doc = m_worksheet->parentDoc();
 
         // Get or load the slicer XML (slicer parts are lazily parsed from the ZIP)
         XLXmlData* slicerXml = doc.getXmlData(XLInternalAccess{}, absPath, /*doNotThrow=*/true);
@@ -123,13 +122,12 @@ void XLSlicerCollection::load() const
             // ── Find drawing anchor ──────────────────────────────────────────
             XMLNode anchorNode;
             if (m_worksheet->hasDrawing()) {
-                auto& drw    = const_cast<XLWorksheet*>(m_worksheet)->drawing();
+                auto& drw     = m_worksheet->drawing();
                 auto  drwRoot = drw.xmlDocument().document_element();
-                anchorNode   = findSlicerAnchor(drwRoot, slicerName);
+                anchorNode    = findSlicerAnchor(drwRoot, slicerName);
             }
 
-            m_slicers.emplace_back(slicerXml, slicerNode, cacheXml, anchorNode,
-                                   const_cast<XLWorksheet*>(m_worksheet));
+            m_slicers.emplace_back(slicerXml, slicerNode, cacheXml, anchorNode, m_worksheet);
         }
     }
 }
@@ -229,7 +227,7 @@ XLSlicerBuilder XLSlicerCollection::add(std::string_view     cellRef,
 void XLSlicerCollection::remove(std::string_view name)
 {
     if (m_worksheet)
-        const_cast<XLWorksheet*>(m_worksheet)->deleteSlicer(std::string(name));
+        m_worksheet->deleteSlicer(std::string(name));
     reload();
 }
 

@@ -10,10 +10,10 @@
 
 // ===== External Includes ===== //
 
+#include <array>
 #include <string_view>
-#include <vector>
 
-static const std::vector<std::string_view> XLHeaderFooterNodeOrder =
+static constexpr std::array<std::string_view, 6> XLHeaderFooterNodeOrder =
     {"oddHeader", "oddFooter", "evenHeader", "evenFooter", "firstHeader", "firstFooter"};
 
 #include <pugixml.hpp>

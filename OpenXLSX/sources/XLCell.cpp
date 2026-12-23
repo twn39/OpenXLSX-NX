@@ -283,14 +283,16 @@ XLThreadedComment XLCell::addComment(std::string_view text, std::string_view aut
     return XLThreadedComment();
 }
 
+XLDocument& XLCell::parentDocument() const
+{
+    if (m_wks) return m_wks->parentDoc();
+    return const_cast<XLDocument&>(m_sharedStrings.get().parentDoc());
+}
+
 XLCell& XLCell::setStyle(const XLStyle& style)
 {
-    // Cells don't have direct access to document, but m_sharedStrings inherits from XLXmlFile which has parentDoc()
-    auto& doc    = const_cast<XLDocument&>(m_sharedStrings.get().parentDoc());
-    auto& styles = doc.styles();
-
-    // Delegate to the highly optimized, O(1) deduplication cache inside XLStyles
-    auto formatId = styles.findOrCreateStyle(style);
+    auto& styles   = parentDocument().styles();
+    auto  formatId = styles.findOrCreateStyle(style);
 
     setCellFormat(formatId);
     return *this;

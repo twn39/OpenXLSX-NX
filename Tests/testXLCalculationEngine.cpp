@@ -380,3 +380,80 @@ TEST_CASE("Productization: auto-dirty on value write", "[XLCalculationEngine][Au
     std::error_code ec;
     std::filesystem::remove(path, ec);
 }
+
+TEST_CASE("Range dependency index: exact dirty tracking beyond maxExpandedDeps", "[XLCalculationEngine][RangeIndex]")
+{
+    XLCalculationEngine::FormulaMap formulas;
+    XLCalculationEngine::ValueMap   values;
+
+    values["A1"]    = XLCellValue(10.0);
+    values["A5000"] = XLCellValue(20.0);
+    values["A5001"] = XLCellValue(30.0);
+    values["A9999"] = XLCellValue(40.0);
+
+    // 50 distinct formulas sharing the exact same 10,000-cell range (> 4096 maxExpandedDeps, bucketed path)
+    for (int i = 1; i <= 50; ++i) {
+        formulas["B" + std::to_string(i)] = "=SUM(A1:A10000)";
+    }
+    // Huge range spanning >64 buckets (>16,384 rows, sheet-wide large-range path)
+    formulas["C1"] = "=SUM(A1:A20000)";
+    // Whole-column range dependency tracking (checked via dependents() query)
+    formulas["C2"] = "=SUM(A:A)";
+    // Unrelated formula that must NOT be dirtied
+    formulas["D1"] = "=E1+1";
+    values["E1"]   = XLCellValue(7.0);
+
+    XLCalculationEngine calc(formulas, values);
+    REQUIRE(calc.recalculateAll() == 53);
+    REQUIRE(calc.dirtyCount() == 0);
+    REQUIRE(calc.calcCellValue("B1").get<double>() == Catch::Approx(100.0));
+    REQUIRE(calc.calcCellValue("B50").get<double>() == Catch::Approx(100.0));
+    REQUIRE(calc.calcCellValue("C1").get<double>() == Catch::Approx(100.0));
+    REQUIRE(calc.calcCellValue("D1").get<double>() == Catch::Approx(8.0));
+
+    // Whole-column range A:A must track arbitrary deep cells like A500000
+    auto deepDeps = calc.dependents("A500000");
+    REQUIRE(deepDeps.size() == 1);
+    REQUIRE(deepDeps[0].address() == "C2");
+
+    // Edit middle cell A5000 — previously missed when stride sampling skipped it
+    calc.setInputValue("A5000", XLCellValue(120.0));
+    REQUIRE(calc.dirtyCount() == 52);    // 50 B-formulas + C1 + C2; D1 stays clean!
+    REQUIRE(calc.recalculate() == 52);
+    REQUIRE(calc.calcCellValue("B1").get<double>() == Catch::Approx(200.0));
+    REQUIRE(calc.calcCellValue("B50").get<double>() == Catch::Approx(200.0));
+    REQUIRE(calc.calcCellValue("C1").get<double>() == Catch::Approx(200.0));
+
+    // Edit adjacent middle cell A5001 as well
+    calc.setInputValue("A5001", XLCellValue(130.0));
+    REQUIRE(calc.recalculate() == 52);
+    REQUIRE(calc.calcCellValue("B25").get<double>() == Catch::Approx(300.0));
+    REQUIRE(calc.calcCellValue("C1").get<double>() == Catch::Approx(300.0));
+}
+
+TEST_CASE("Structural row insert auto-rebuilds attached XLCalculationEngine", "[XLCalculationEngine][ShiftSync]")
+{
+    const std::string path = TestHelpers::getUniqueFilename("calc_shift_sync") + ".xlsx";
+    {
+        XLDocument doc;
+        doc.create(path, XLForceOverwrite);
+        auto wks = doc.workbook().worksheet("Sheet1");
+        wks.cell("A1").value()   = 10.0;
+        wks.cell("A2").value()   = 20.0;
+        wks.cell("A3").formula() = "=A1+A2";
+
+        XLCalculationEngine calc(wks);
+        REQUIRE(calc.recalculateAll() == 1);
+        REQUIRE(wks.cell("A3").value().get<double>() == Catch::Approx(30.0));
+
+        // Insert a row at row 2: old A2 -> A3, old A3 (=A1+A2) -> A4 (=A1+A3)
+        wks.insertRow(2, 1);
+        wks.cell("A3").value() = 50.0;
+        REQUIRE(calc.recalculate() >= 1);
+        REQUIRE(wks.cell("A4").value().get<double>() == Catch::Approx(60.0));
+
+        doc.close();
+    }
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+}

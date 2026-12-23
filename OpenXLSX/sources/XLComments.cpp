@@ -665,6 +665,72 @@ bool XLComments::setRichText(std::string const& cellRef,
     return setRichText(cellRef, richText, id, widthCols, heightRows);
 }
 
+void XLComments::shiftRefs(int32_t rowDelta, int32_t colDelta, uint32_t fromRow, uint16_t fromCol)
+{
+    if ((rowDelta == 0 && colDelta == 0) || m_commentList.empty()) return;
+
+    const bool reverse = (rowDelta > 0 || colDelta > 0);
+    XMLNode    node    = reverse ? m_commentList.last_child_of_type(pugi::node_element)
+                                 : m_commentList.first_child_of_type(pugi::node_element);
+    while (!node.empty()) {
+        XMLNode next = reverse ? node.previous_sibling_of_type(pugi::node_element)
+                               : node.next_sibling_of_type(pugi::node_element);
+        if (std::string_view(node.name()) == "comment") {
+            std::string oldRef = node.attribute("ref").value();
+            if (!oldRef.empty()) {
+                XLCellReference cellRef(oldRef);
+                uint32_t        r       = cellRef.row();
+                uint16_t        c       = cellRef.column();
+                bool            deleted = false;
+
+                if (rowDelta < 0 && r >= fromRow && r < fromRow + static_cast<uint32_t>(-rowDelta)) deleted = true;
+                if (colDelta < 0 && c >= fromCol && c < static_cast<uint32_t>(fromCol) + static_cast<uint32_t>(-colDelta)) deleted = true;
+
+                if (deleted) {
+                    if (m_vmlDrawing.valid()) m_vmlDrawing.deleteShape(oldRef);
+                    m_commentList.remove_child(node);
+                }
+                else {
+                    bool moved = false;
+                    if (rowDelta > 0 && r >= fromRow) {
+                        r     = static_cast<uint32_t>(std::min<int64_t>(OpenXLSX::MAX_ROWS, static_cast<int64_t>(r) + rowDelta));
+                        moved = true;
+                    }
+                    else if (rowDelta < 0 && r >= fromRow + static_cast<uint32_t>(-rowDelta)) {
+                        r     = static_cast<uint32_t>(static_cast<int64_t>(r) + rowDelta);
+                        moved = true;
+                    }
+                    if (colDelta > 0 && c >= fromCol) {
+                        c     = static_cast<uint16_t>(std::min<int64_t>(OpenXLSX::MAX_COLS, static_cast<int64_t>(c) + colDelta));
+                        moved = true;
+                    }
+                    else if (colDelta < 0 && c >= static_cast<uint32_t>(fromCol) + static_cast<uint32_t>(-colDelta)) {
+                        c     = static_cast<uint16_t>(static_cast<int64_t>(c) + colDelta);
+                        moved = true;
+                    }
+                    if (moved) {
+                        std::string newRef = XLCellReference(r, c).address();
+                        if (m_vmlDrawing.valid()) {
+                            XMLNode shapeN = m_vmlDrawing.shapeNode(oldRef);
+                            if (!shapeN.empty()) {
+                                XLShapeClientData cd = XLShape(shapeN).clientData();
+                                cd.setRow(r - 1);
+                                cd.setColumn(c - 1);
+                            }
+                        }
+                        node.attribute("ref").set_value(newRef.c_str());
+                    }
+                }
+            }
+        }
+        node = next;
+    }
+
+    m_commentMap.clear();
+    m_hintNode  = XMLNode{};
+    m_hintIndex = 0;
+}
+
 /**
  * @details Print the underlying XML using pugixml::xml_node::print
  */

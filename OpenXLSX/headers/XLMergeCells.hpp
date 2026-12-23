@@ -18,6 +18,7 @@
 #endif
 
 #include <deque>
+#include <gsl/span>
 #include <limits>
 #include <memory>
 #include <ostream>
@@ -84,7 +85,7 @@ namespace OpenXLSX
          * @param rootNode The worksheet root node.
          * @param nodeOrder Required child sequence for proper OOXML schema compliance.
          */
-        explicit XLMergeCells(const XMLNode& rootNode, std::vector<std::string_view> const& nodeOrder);
+        explicit XLMergeCells(const XMLNode& rootNode, gsl::span<const std::string_view> nodeOrder);
 
         ~XLMergeCells()                                        = default;
         XLMergeCells(const XLMergeCells& other)                = default;
@@ -155,9 +156,9 @@ namespace OpenXLSX
         void print(std::basic_ostream<char>& ostr) const;
 
     private:
-        XMLNode                       m_rootNode;
-        std::vector<std::string_view> m_nodeOrder;
-        XMLNode                       m_mergeCellsNode;
+        XMLNode                           m_rootNode;
+        gsl::span<const std::string_view> m_nodeOrder;
+        XMLNode                           m_mergeCellsNode;
         std::deque<XLMergeEntry>      m_mergeCache; /**< Numerical cache to optimize lookups and overlap detection. */
     };
 }    // namespace OpenXLSX

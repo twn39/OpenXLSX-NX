@@ -13,6 +13,7 @@
 
 // ===== OpenXLSX Includes ===== //
 #include "XLColumn.hpp"
+#include "XLException.hpp"
 #include "XLStyles_Common.hpp"    // XLDefaultCellFormat
 #include "XLXmlHelpers.hpp"
 #include "XLXmlSchema.hpp"
