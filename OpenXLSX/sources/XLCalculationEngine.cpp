@@ -920,11 +920,11 @@ namespace OpenXLSX
         try {
             if (m_document != nullptr) {
                 m_document->setFormulaNeedsRecalculation(true);
-                m_document->execCommand(XLCommand(XLCommandType::SetFullCalcOnLoad));
+                m_document->cmdSetFullCalcOnLoad();
             }
             else if (m_worksheet != nullptr) {
                 m_worksheet->parentDoc().setFormulaNeedsRecalculation(true);
-                m_worksheet->parentDoc().execCommand(XLCommand(XLCommandType::SetFullCalcOnLoad));
+                m_worksheet->parentDoc().cmdSetFullCalcOnLoad();
             }
         }
         catch (...) {
@@ -960,7 +960,7 @@ namespace OpenXLSX
         }
         if (depth > m_options.maxDepth) {
             if (!m_circularSeen) m_lastStatus = XLCalcStatus::Error;
-            return formula::errRef();
+            return Formula::errRef();
         }
 
         auto it = m_nodes.find(cell);
@@ -1070,7 +1070,7 @@ namespace OpenXLSX
             }
         }
         catch (...) {
-            result = formula::errValue();
+            result = Formula::errValue();
             if (!m_circularSeen) m_lastStatus = XLCalcStatus::Error;
         }
 

@@ -12,6 +12,7 @@
 
 #include "OpenXLSX-Exports.hpp"
 #include <string>
+#include <string_view>
 
 namespace OpenXLSX
 {
@@ -60,4 +61,5 @@ namespace OpenXLSX
      * @brief Helper function to convert enum to string.
      */
     OPENXLSX_EXPORT std::string XLDynamicFilterTypeToString(XLDynamicFilterType type);
+    OPENXLSX_EXPORT XLDynamicFilterType XLDynamicFilterTypeFromString(std::string_view str);
 }    // namespace OpenXLSX

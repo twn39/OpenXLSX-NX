@@ -10,6 +10,7 @@
 
 #include "XLAutoFilter.hpp"
 #include "XLCellRange.hpp"
+#include "XLException.hpp"
 #include <string>
 
 namespace OpenXLSX
@@ -105,6 +106,15 @@ namespace OpenXLSX
 
         XMLNode dynamicFilterNode                  = m_node.append_child("dynamicFilter");
         dynamicFilterNode.append_attribute("type") = type.c_str();
+    }
+
+    void XLFilterColumn::setDynamicFilter(XLDynamicFilterType type)
+    {
+        const std::string typeStr = XLDynamicFilterTypeToString(type);
+        if (typeStr.empty()) {
+            throw XLInputError("XLFilterColumn::setDynamicFilter: invalid dynamic filter type");
+        }
+        setDynamicFilter(typeStr);
     }
 
     uint16_t XLFilterColumn::colId() const

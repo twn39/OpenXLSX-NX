@@ -33,7 +33,7 @@
 
 namespace OpenXLSX
 {
-    namespace formula
+    namespace Formula
     {
         // =====================================================================
         // Value conversion (pure; no workbook dependency)
@@ -129,34 +129,34 @@ namespace OpenXLSX
         /** Thread-local mt19937_64 used by formula random functions. */
         [[nodiscard]] std::mt19937_64& formulaRng();
 
-    }    // namespace formula
+    }    // namespace Formula
 
-    // ----- Compatibility exports (historical call sites use OpenXLSX::toDouble, etc.) -----
+    namespace formula = Formula;
 
-    using formula::toDouble;
-    using formula::isNumeric;
-    using formula::isEmpty;
-    using formula::isError;
-    using formula::toString;
-    using formula::makeError;
-    using formula::errValue;
-    using formula::errDiv0;
-    using formula::errNA;
-    using formula::errNum;
-    using formula::errRef;
-    using formula::errName;
-    using formula::errCirc;
-    using formula::strTrim;
-    using formula::tryParseNumericString;
-    using formula::coerceToNumber;
-    using formula::coerceArgScalar;
-    using formula::firstError;
-    using formula::numerics;
-    using formula::numericsOrError;
-    using formula::setFormulaRandomSeed;
-    using formula::clearFormulaRandomSeed;
-    using formula::formulaRandomSeed;
-    using formula::formulaRng;
+    using Formula::toDouble;
+    using Formula::isNumeric;
+    using Formula::isEmpty;
+    using Formula::isError;
+    using Formula::toString;
+    using Formula::makeError;
+    using Formula::errValue;
+    using Formula::errDiv0;
+    using Formula::errNA;
+    using Formula::errNum;
+    using Formula::errRef;
+    using Formula::errName;
+    using Formula::errCirc;
+    using Formula::strTrim;
+    using Formula::tryParseNumericString;
+    using Formula::coerceToNumber;
+    using Formula::coerceArgScalar;
+    using Formula::firstError;
+    using Formula::numerics;
+    using Formula::numericsOrError;
+    using Formula::setFormulaRandomSeed;
+    using Formula::clearFormulaRandomSeed;
+    using Formula::formulaRandomSeed;
+    using Formula::formulaRng;
 
 }    // namespace OpenXLSX
 

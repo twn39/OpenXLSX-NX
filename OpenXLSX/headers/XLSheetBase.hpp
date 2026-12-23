@@ -115,9 +115,7 @@ namespace OpenXLSX
          */
         XLSheetState visibility() const
         {
-            XLQuery query(XLQueryType::QuerySheetVisibility);
-            query.setParam("sheetID", relationshipID());
-            const auto state  = parentDoc().execQuery(query).template result<std::string>();
+            const auto state  = parentDoc().querySheetVisibility(relationshipID());
             auto       result = XLSheetState::Visible;
 
             if (state == "visible" or state.empty()) { result = XLSheetState::Visible; }
@@ -153,9 +151,7 @@ namespace OpenXLSX
                     break;
             }
 
-            parentDoc().execCommand(XLCommand(XLCommandType::SetSheetVisibility)
-                                        .setParam("sheetID", relationshipID())
-                                        .setParam("sheetVisibility", stateString));
+            parentDoc().cmdSetSheetVisibility(relationshipID(), stateString);
         }
 
         /**
@@ -178,9 +174,7 @@ namespace OpenXLSX
          */
         uint16_t index() const
         {
-            XLQuery query(XLQueryType::QuerySheetIndex);
-            query.setParam("sheetID", relationshipID());
-            return static_cast<uint16_t>(std::stoi(parentDoc().execQuery(query).template result<std::string>()));
+            return parentDoc().querySheetIndex(relationshipID());
         }
 
         /**
@@ -190,8 +184,7 @@ namespace OpenXLSX
         void setIndex(uint16_t index)
         {
             std::unique_lock<std::shared_mutex> lock(parentDoc().mutex());
-            parentDoc().execCommand(
-                XLCommand(XLCommandType::SetSheetIndex).setParam("sheetID", relationshipID()).setParam("sheetIndex", index));
+            parentDoc().cmdSetSheetIndex(relationshipID(), index);
         }
 
         /**
@@ -200,9 +193,7 @@ namespace OpenXLSX
          */
         std::string name() const
         {
-            XLQuery query(XLQueryType::QuerySheetName);
-            query.setParam("sheetID", relationshipID());
-            return parentDoc().execQuery(query).template result<std::string>();
+            return parentDoc().querySheetName(relationshipID());
         }
 
         /**
@@ -212,10 +203,7 @@ namespace OpenXLSX
         void setName(const std::string& sheetName)
         {
             std::unique_lock<std::shared_mutex> lock(parentDoc().mutex());
-            parentDoc().execCommand(XLCommand(XLCommandType::SetSheetName)
-                                        .setParam("sheetID", relationshipID())
-                                        .setParam("sheetName", name())
-                                        .setParam("newName", sheetName));
+            parentDoc().cmdSetSheetName(relationshipID(), name(), sheetName);
         }
 
         /**
@@ -249,8 +237,7 @@ namespace OpenXLSX
          */
         void clone(const std::string& newName)
         {
-            parentDoc().execCommand(
-                XLCommand(XLCommandType::CloneSheet).setParam("sheetID", relationshipID()).setParam("cloneName", newName));
+            parentDoc().cmdCloneSheet(relationshipID(), newName);
         }
 
     private:    // ---------- Private Member Variables ---------- //

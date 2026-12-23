@@ -22,6 +22,7 @@
  *  - XLXmlParser surface (child / attribute / append_*) stays stable; add domain semantics here.
  */
 
+#include <gsl/span>
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -44,7 +45,7 @@ namespace OpenXLSX
     /**
      * @brief Index of @p nodeName in @p nodeOrder, or SORT_INDEX_NOT_FOUND.
      */
-    inline int findStringInVector(std::string_view nodeName, std::vector<std::string_view> const& nodeOrder)
+    inline int findStringInVector(std::string_view nodeName, gsl::span<const std::string_view> nodeOrder)
     {
         for (size_t i = 0; i < nodeOrder.size(); ++i)
             if (nodeName == nodeOrder[i]) return static_cast<int>(i);
@@ -75,7 +76,7 @@ namespace OpenXLSX
      */
     inline XMLNode ensureChild(XMLNode&                             parent,
                                const char*                          nodeName,
-                               std::vector<std::string_view> const& nodeOrder = {},
+                               gsl::span<const std::string_view> nodeOrder = {},
                                bool                                 force_ns  = false)
     {
         if (parent.empty() || nodeName == nullptr || *nodeName == '\0') return XMLNode{};
@@ -113,7 +114,7 @@ namespace OpenXLSX
 
     inline XMLNode ensureChild(XMLNode&                             parent,
                                std::string const&                   nodeName,
-                               std::vector<std::string_view> const& nodeOrder = {},
+                               gsl::span<const std::string_view> nodeOrder = {},
                                bool                                 force_ns  = false)
     {
         return ensureChild(parent, nodeName.c_str(), nodeOrder, force_ns);
@@ -225,7 +226,7 @@ namespace OpenXLSX
                                         const char*                          nodeName,
                                         const char*                          attrName,
                                         const char*                          attrDefaultVal,
-                                        std::vector<std::string_view> const& nodeOrder = {})
+                                        gsl::span<const std::string_view> nodeOrder = {})
     {
         if (parent.empty()) return XMLAttribute{};
         XMLNode node = ensureChild(parent, nodeName, nodeOrder);
@@ -236,7 +237,7 @@ namespace OpenXLSX
                                         std::string const&                   nodeName,
                                         std::string const&                   attrName,
                                         std::string const&                   attrDefaultVal,
-                                        std::vector<std::string_view> const& nodeOrder = {})
+                                        gsl::span<const std::string_view> nodeOrder = {})
     {
         return ensureChildAttr(parent, nodeName.c_str(), attrName.c_str(), attrDefaultVal.c_str(), nodeOrder);
     }
@@ -249,7 +250,7 @@ namespace OpenXLSX
                                      const char*                          attrName,
                                      const char*                          attrVal,
                                      bool                                 removeAttributes = XLKeepAttributes,
-                                     std::vector<std::string_view> const& nodeOrder        = {})
+                                     gsl::span<const std::string_view> nodeOrder        = {})
     {
         if (parent.empty()) return XMLAttribute{};
         XMLNode node = ensureChild(parent, nodeName, nodeOrder);
@@ -262,7 +263,7 @@ namespace OpenXLSX
                                      std::string const&                   attrName,
                                      std::string const&                   attrVal,
                                      bool                                 removeAttributes = XLKeepAttributes,
-                                     std::vector<std::string_view> const& nodeOrder        = {})
+                                     gsl::span<const std::string_view> nodeOrder        = {})
     {
         return setChildAttr(parent, nodeName.c_str(), attrName.c_str(), attrVal.c_str(), removeAttributes, nodeOrder);
     }
@@ -282,7 +283,7 @@ namespace OpenXLSX
     inline XMLAttribute setChildVal(XMLNode&                             parent,
                                     const char*                          childName,
                                     const char*                          value,
-                                    std::vector<std::string_view> const& nodeOrder = {})
+                                    gsl::span<const std::string_view> nodeOrder = {})
     {
         return setChildAttr(parent, childName, "val", value, XLKeepAttributes, nodeOrder);
     }
@@ -290,7 +291,7 @@ namespace OpenXLSX
     inline XMLAttribute setChildVal(XMLNode&                             parent,
                                     const char*                          childName,
                                     std::string_view                     value,
-                                    std::vector<std::string_view> const& nodeOrder = {})
+                                    gsl::span<const std::string_view> nodeOrder = {})
     {
         const std::string tmp(value);
         return setChildVal(parent, childName, tmp.c_str(), nodeOrder);
@@ -302,7 +303,7 @@ namespace OpenXLSX
     inline XMLNode setChildText(XMLNode&                             parent,
                                 const char*                          childName,
                                 std::string_view                     text,
-                                std::vector<std::string_view> const& nodeOrder = {})
+                                gsl::span<const std::string_view> nodeOrder = {})
     {
         XMLNode node = ensureChild(parent, childName, nodeOrder);
         if (not node.empty()) {
@@ -335,12 +336,53 @@ namespace OpenXLSX
     }
 
     // =========================================================================
+    // <extLst> / <ext uri="..."> helpers (OOXML extension list pattern)
+    // =========================================================================
+
+    inline XMLNode findExtByUri(XMLNode& parent, const char* uri)
+    {
+        if (parent.empty() || uri == nullptr || *uri == '\0') return XMLNode{};
+        XMLNode extLst = parent.child("extLst");
+        if (extLst.empty()) return XMLNode{};
+        return extLst.find_child_by_attribute("uri", uri);
+    }
+
+    inline XMLNode ensureExtByUri(XMLNode&                          parent,
+                                  const char*                       uri,
+                                  gsl::span<const std::string_view> nodeOrder = {})
+    {
+        if (parent.empty() || uri == nullptr || *uri == '\0') return XMLNode{};
+        XMLNode extLst = parent.child("extLst");
+        if (extLst.empty()) extLst = ensureChild(parent, "extLst", nodeOrder);
+        XMLNode ext = extLst.find_child_by_attribute("uri", uri);
+        if (ext.empty()) {
+            ext = extLst.append_child("ext");
+            ext.append_attribute("uri").set_value(uri);
+        }
+        return ext;
+    }
+
+    inline bool removeExtByUri(XMLNode& parent, const char* uri, bool removeEmptyExtLst = true)
+    {
+        if (parent.empty() || uri == nullptr || *uri == '\0') return false;
+        XMLNode extLst = parent.child("extLst");
+        if (extLst.empty()) return false;
+        XMLNode ext = extLst.find_child_by_attribute("uri", uri);
+        if (ext.empty()) return false;
+        extLst.remove_child(ext);
+        if (removeEmptyExtLst && extLst.first_child_of_type(node_element).empty()) {
+            parent.remove_child(extLst);
+        }
+        return true;
+    }
+
+    // =========================================================================
     // Legacy names (appendAnd*) — thin aliases for source compatibility
     // =========================================================================
 
     inline XMLNode appendAndGetNode(XMLNode&                             parent,
                                     std::string const&                   nodeName,
-                                    std::vector<std::string_view> const& nodeOrder = {},
+                                    gsl::span<const std::string_view> nodeOrder = {},
                                     bool                                 force_ns  = false)
     {
         return ensureChild(parent, nodeName.c_str(), nodeOrder, force_ns);
@@ -360,7 +402,7 @@ namespace OpenXLSX
                                                   std::string const&                   nodeName,
                                                   std::string const&                   attrName,
                                                   std::string const&                   attrDefaultVal,
-                                                  std::vector<std::string_view> const& nodeOrder = {})
+                                                  gsl::span<const std::string_view> nodeOrder = {})
     {
         return ensureChildAttr(parent, nodeName.c_str(), attrName.c_str(), attrDefaultVal.c_str(), nodeOrder);
     }
@@ -370,7 +412,7 @@ namespace OpenXLSX
                                                   std::string const&                   attrName,
                                                   std::string const&                   attrVal,
                                                   bool                                 removeAttributes = XLKeepAttributes,
-                                                  std::vector<std::string_view> const& nodeOrder        = {})
+                                                  gsl::span<const std::string_view> nodeOrder        = {})
     {
         return setChildAttr(parent, nodeName.c_str(), attrName.c_str(), attrVal.c_str(), removeAttributes, nodeOrder);
     }

@@ -9,83 +9,64 @@
  */
 
 #include "XLDynamicFilter.hpp"
+#include <array>
+#include <utility>
 
 namespace OpenXLSX
 {
+    namespace
+    {
+        constexpr std::array<std::pair<XLDynamicFilterType, std::string_view>, 34> kDynamicFilterMap = {{
+            {XLDynamicFilterType::AboveAverage, "aboveAverage"},
+            {XLDynamicFilterType::BelowAverage, "belowAverage"},
+            {XLDynamicFilterType::Tomorrow, "tomorrow"},
+            {XLDynamicFilterType::Today, "today"},
+            {XLDynamicFilterType::Yesterday, "yesterday"},
+            {XLDynamicFilterType::NextWeek, "nextWeek"},
+            {XLDynamicFilterType::ThisWeek, "thisWeek"},
+            {XLDynamicFilterType::LastWeek, "lastWeek"},
+            {XLDynamicFilterType::NextMonth, "nextMonth"},
+            {XLDynamicFilterType::ThisMonth, "thisMonth"},
+            {XLDynamicFilterType::LastMonth, "lastMonth"},
+            {XLDynamicFilterType::NextQuarter, "nextQuarter"},
+            {XLDynamicFilterType::ThisQuarter, "thisQuarter"},
+            {XLDynamicFilterType::LastQuarter, "lastQuarter"},
+            {XLDynamicFilterType::NextYear, "nextYear"},
+            {XLDynamicFilterType::ThisYear, "thisYear"},
+            {XLDynamicFilterType::LastYear, "lastYear"},
+            {XLDynamicFilterType::YearToDate, "yearToDate"},
+            {XLDynamicFilterType::Q1, "Q1"},
+            {XLDynamicFilterType::Q2, "Q2"},
+            {XLDynamicFilterType::Q3, "Q3"},
+            {XLDynamicFilterType::Q4, "Q4"},
+            {XLDynamicFilterType::M1, "M1"},
+            {XLDynamicFilterType::M2, "M2"},
+            {XLDynamicFilterType::M3, "M3"},
+            {XLDynamicFilterType::M4, "M4"},
+            {XLDynamicFilterType::M5, "M5"},
+            {XLDynamicFilterType::M6, "M6"},
+            {XLDynamicFilterType::M7, "M7"},
+            {XLDynamicFilterType::M8, "M8"},
+            {XLDynamicFilterType::M9, "M9"},
+            {XLDynamicFilterType::M10, "M10"},
+            {XLDynamicFilterType::M11, "M11"},
+            {XLDynamicFilterType::M12, "M12"},
+        }};
+    }    // namespace
 
     std::string XLDynamicFilterTypeToString(XLDynamicFilterType type)
     {
-        switch (type) {
-            case XLDynamicFilterType::AboveAverage:
-                return "aboveAverage";
-            case XLDynamicFilterType::BelowAverage:
-                return "belowAverage";
-            case XLDynamicFilterType::Tomorrow:
-                return "tomorrow";
-            case XLDynamicFilterType::Today:
-                return "today";
-            case XLDynamicFilterType::Yesterday:
-                return "yesterday";
-            case XLDynamicFilterType::NextWeek:
-                return "nextWeek";
-            case XLDynamicFilterType::ThisWeek:
-                return "thisWeek";
-            case XLDynamicFilterType::LastWeek:
-                return "lastWeek";
-            case XLDynamicFilterType::NextMonth:
-                return "nextMonth";
-            case XLDynamicFilterType::ThisMonth:
-                return "thisMonth";
-            case XLDynamicFilterType::LastMonth:
-                return "lastMonth";
-            case XLDynamicFilterType::NextQuarter:
-                return "nextQuarter";
-            case XLDynamicFilterType::ThisQuarter:
-                return "thisQuarter";
-            case XLDynamicFilterType::LastQuarter:
-                return "lastQuarter";
-            case XLDynamicFilterType::NextYear:
-                return "nextYear";
-            case XLDynamicFilterType::ThisYear:
-                return "thisYear";
-            case XLDynamicFilterType::LastYear:
-                return "lastYear";
-            case XLDynamicFilterType::YearToDate:
-                return "yearToDate";
-            case XLDynamicFilterType::Q1:
-                return "Q1";
-            case XLDynamicFilterType::Q2:
-                return "Q2";
-            case XLDynamicFilterType::Q3:
-                return "Q3";
-            case XLDynamicFilterType::Q4:
-                return "Q4";
-            case XLDynamicFilterType::M1:
-                return "M1";
-            case XLDynamicFilterType::M2:
-                return "M2";
-            case XLDynamicFilterType::M3:
-                return "M3";
-            case XLDynamicFilterType::M4:
-                return "M4";
-            case XLDynamicFilterType::M5:
-                return "M5";
-            case XLDynamicFilterType::M6:
-                return "M6";
-            case XLDynamicFilterType::M7:
-                return "M7";
-            case XLDynamicFilterType::M8:
-                return "M8";
-            case XLDynamicFilterType::M9:
-                return "M9";
-            case XLDynamicFilterType::M10:
-                return "M10";
-            case XLDynamicFilterType::M11:
-                return "M11";
-            case XLDynamicFilterType::M12:
-                return "M12";
-            default:
-                return "";
+        for (const auto& [k, v] : kDynamicFilterMap) {
+            if (k == type) return std::string(v);
         }
+        return "";
+    }
+
+    XLDynamicFilterType XLDynamicFilterTypeFromString(std::string_view str)
+    {
+        for (const auto& [k, v] : kDynamicFilterMap) {
+            if (v == str) return k;
+        }
+        return XLDynamicFilterType::Null;
     }
 }    // namespace OpenXLSX

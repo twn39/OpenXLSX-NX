@@ -10,6 +10,7 @@
 
 #pragma once
 
+#include "XLDynamicFilter.hpp"
 #include "XLXmlParser.hpp"
 #include <cstdint>
 #include <string>
@@ -80,6 +81,7 @@ namespace OpenXLSX
          * @param type The type of dynamic filter.
          */
         void setDynamicFilter(const std::string& type);
+        void setDynamicFilter(XLDynamicFilterType type);
 
         /**
          * @brief Get the column ID (0-based relative to the AutoFilter range).

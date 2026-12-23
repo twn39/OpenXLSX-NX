@@ -13,6 +13,7 @@
 //
 
 #include <XLXmlHelpers.hpp>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 #include <string>
 #include <string_view>
@@ -136,4 +137,35 @@ TEST_CASE("XLXmlHelpers getBoolAttributeWhenOmittedMeansTrue", "[XmlHelpers]")
 
     setAttr(tag, "val", "false");
     REQUIRE_FALSE(getBoolAttributeWhenOmittedMeansTrue(root, "b"));
+}
+
+TEST_CASE("XLXmlHelpers extLst URI helpers and zero-alloc span nodeOrder", "[XmlHelpers]")
+{
+    XMLDocument doc;
+    XMLNode     root = doc.append_child("worksheet");
+    root.append_child("sheetData");
+
+    constexpr std::array<std::string_view, 3> kOrder = {"sheetData", "pageMargins", "extLst"};
+    constexpr const char*                     kUriA  = "{11111111-1111-1111-1111-111111111111}";
+    constexpr const char*                     kUriB  = "{22222222-2222-2222-2222-222222222222}";
+
+    REQUIRE(findExtByUri(root, kUriA).empty());
+
+    XMLNode extA = ensureExtByUri(root, kUriA, kOrder);
+    REQUIRE_FALSE(extA.empty());
+    REQUIRE(std::string_view(extA.attribute("uri").value()) == kUriA);
+    REQUIRE(findExtByUri(root, kUriA) == extA);
+
+    XMLNode extA2 = ensureExtByUri(root, kUriA, kOrder);
+    REQUIRE(extA2 == extA);
+
+    XMLNode extB = ensureExtByUri(root, kUriB, kOrder);
+    REQUIRE_FALSE(extB.empty());
+    REQUIRE(removeExtByUri(root, kUriA));
+    REQUIRE(findExtByUri(root, kUriA).empty());
+    REQUIRE_FALSE(root.child("extLst").empty());
+
+    REQUIRE(removeExtByUri(root, kUriB));
+    REQUIRE(root.child("extLst").empty());
+    REQUIRE_FALSE(removeExtByUri(root, kUriB));
 }

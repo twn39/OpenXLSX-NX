@@ -9,6 +9,7 @@
  */
 
 // ===== External Includes ===== //
+#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -213,14 +214,14 @@ void XLChart::setShowDataLabels(bool showValue, bool showCategory, bool showPerc
     dLbls.append_child("c:showLeaderLines").append_attribute("val").set_value("1");
 }
 
-static const std::vector<std::string_view> XLAxisNodeOrder = {
+static constexpr std::array<std::string_view, 25> XLAxisNodeOrder = {
     "c:axId",      "c:scaling",     "c:delete",        "c:axPos",         "c:majorGridlines", "c:minorGridlines",
     "c:title",     "c:numFmt",      "c:majorTickMark", "c:minorTickMark", "c:tickLblPos",     "c:spPr",
     "c:txPr",      "c:crossAx",     "c:crosses",       "c:crossesAt",     "c:auto",           "c:lblAlgn",
     "c:lblOffset", "c:tickLblSkip", "c:tickMarkSkip",  "c:noMultiLvlLbl", "c:crossBetween",   "c:majorUnit",
     "c:minorUnit"};
 
-static const std::vector<std::string_view> XLScalingNodeOrder = {"c:logBase", "c:orientation", "c:max", "c:min", "c:extLst"};
+static constexpr std::array<std::string_view, 5> XLScalingNodeOrder = {"c:logBase", "c:orientation", "c:max", "c:min", "c:extLst"};
 
 XLAxis::XLAxis(const XMLNode& node) : m_node(node) {}
 
@@ -391,21 +392,21 @@ XLAxis XLChart::axis(std::string_view position) const
 XLAxis XLChart::xAxis() const { return axis("b"); }
 XLAxis XLChart::yAxis() const { return axis("l"); }
 
-static const std::vector<std::string_view> XLSeriesNodeOrder = {"c:idx",
-                                                                "c:order",
-                                                                "c:tx",
-                                                                "c:spPr",
-                                                                "c:marker",
-                                                                "c:dPt",
-                                                                "c:dLbls",
-                                                                "c:trendline",
-                                                                "c:errBars",
-                                                                "c:xVal",
-                                                                "c:yVal",
-                                                                "c:cat",
-                                                                "c:val",
-                                                                "c:smooth",
-                                                                "c:extLst"};
+static constexpr std::array<std::string_view, 15> XLSeriesNodeOrder = {"c:idx",
+                                                                       "c:order",
+                                                                       "c:tx",
+                                                                       "c:spPr",
+                                                                       "c:marker",
+                                                                       "c:dPt",
+                                                                       "c:dLbls",
+                                                                       "c:trendline",
+                                                                       "c:errBars",
+                                                                       "c:xVal",
+                                                                       "c:yVal",
+                                                                       "c:cat",
+                                                                       "c:val",
+                                                                       "c:smooth",
+                                                                       "c:extLst"};
 
 
 void XLChart::setSeriesSmooth(uint32_t seriesIndex, bool smooth)

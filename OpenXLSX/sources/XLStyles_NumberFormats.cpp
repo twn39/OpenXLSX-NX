@@ -13,6 +13,7 @@
 #include <fmt/format.h>
 #include <gsl/gsl>
 #include <memory>
+#include <mutex>
 #include <pugixml.hpp>
 #include <stdexcept>
 #include <string>

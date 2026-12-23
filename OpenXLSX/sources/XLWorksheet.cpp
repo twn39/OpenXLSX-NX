@@ -159,11 +159,9 @@ bool XLWorksheet::isSelected_impl() const { return tabIsSelected(xmlDocument());
 
 void XLWorksheet::setSelected_impl(bool selected) { setTabSelected(xmlDocument(), selected); }
 
-bool XLWorksheet::isActive_impl() const
-{ return parentDoc().execQuery(XLQuery(XLQueryType::QuerySheetIsActive).setParam("sheetID", relationshipID())).result<bool>(); }
+bool XLWorksheet::isActive_impl() const { return parentDoc().querySheetIsActive(relationshipID()); }
 
-bool XLWorksheet::setActive_impl()
-{ return parentDoc().execCommand(XLCommand(XLCommandType::SetSheetActive).setParam("sheetID", relationshipID())); }
+bool XLWorksheet::setActive_impl() { return parentDoc().cmdSetSheetActive(relationshipID()); }
 
 XLCellAssignable XLWorksheet::cell(const std::string& ref) const { return cell(XLCellReference(ref)); }
 XLCellAssignable XLWorksheet::cell(const XLCellReference& ref) const { return cell(ref.row(), ref.column()); }

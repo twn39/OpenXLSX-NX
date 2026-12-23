@@ -17,7 +17,7 @@
 #include <limits>
 #include <mutex>
 
-namespace OpenXLSX::formula
+namespace OpenXLSX::Formula
 {
     namespace
     {
@@ -255,4 +255,4 @@ namespace OpenXLSX::formula
         return out;
     }
 
-}    // namespace OpenXLSX::formula
+}    // namespace OpenXLSX::Formula

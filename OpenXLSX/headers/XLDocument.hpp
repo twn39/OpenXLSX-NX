@@ -450,6 +450,32 @@ namespace OpenXLSX
         [[nodiscard]] XLQuery execQuery(const XLQuery& query) const;
         XLQuery               execQuery(const XLQuery& query);
 
+        // ----- Strongly-typed, zero-allocation document commands & queries -----
+        void cmdSetSheetName(const std::string& sheetID, const std::string& sheetName, const std::string& newName);
+        void cmdSetSheetVisibility(const std::string& sheetID, const std::string& sheetVisibility);
+        void cmdSetSheetIndex(const std::string& sheetID, uint16_t sheetIndex);
+        bool cmdSetSheetActive(const std::string& sheetID);
+        void cmdResetCalcChain();
+        void cmdSetFullCalcOnLoad();
+        void cmdCheckAndFixCoreProperties();
+        void cmdCheckAndFixExtendedProperties();
+        void cmdCheckAndFixCustomProperties();
+        void cmdAddSharedStrings();
+        void cmdAddWorksheet(const std::string& sheetName, const std::string& sheetPath);
+        void cmdAddChartsheet(const std::string& sheetName, const std::string& sheetPath);
+        void cmdDeleteSheet(const std::string& sheetID, const std::string& sheetName);
+        void cmdCloneSheet(const std::string& sheetID, const std::string& cloneName);
+        void cmdAddStyles();
+
+        [[nodiscard]] std::string   querySheetName(const std::string& sheetID) const;
+        [[nodiscard]] uint16_t      querySheetIndex(const std::string& sheetID) const;
+        [[nodiscard]] std::string   querySheetVisibility(const std::string& sheetID) const;
+        [[nodiscard]] XLContentType querySheetType(const std::string& sheetID) const;
+        [[nodiscard]] bool          querySheetIsActive(const std::string& sheetID) const;
+        [[nodiscard]] std::string   querySheetRelsID(const std::string& sheetPath) const;
+        [[nodiscard]] std::string   querySheetRelsTarget(const std::string& sheetID) const;
+        [[nodiscard]] XLXmlData*    queryXmlData(const std::string& xmlPath) const;
+
         void setSavingDeclaration(XLXmlSavingDeclaration const& savingDeclaration);
 
         /**

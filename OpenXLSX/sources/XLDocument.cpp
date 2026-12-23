@@ -173,11 +173,9 @@ void XLDocument::open(std::string_view fileName)
     m_data.emplace_back(this, workbookRelsFilename);
     m_wbkRelationships = XLRelationships(getXmlData(workbookRelsFilename), workbookRelsFilename);
 
-    // ===== Create xl/styles.xml if missing
-    if (m_contentTypes.contentItem("/xl/styles.xml").path().empty()) execCommand(XLCommand(XLCommandType::AddStyles));
+    if (m_contentTypes.contentItem("/xl/styles.xml").path().empty()) cmdAddStyles();
 
-    // ===== Create xl/sharedStrings.xml from scratch if missing
-    if (m_contentTypes.contentItem("/xl/sharedStrings.xml").path().empty()) execCommand(XLCommand(XLCommandType::AddSharedStrings));
+    if (m_contentTypes.contentItem("/xl/sharedStrings.xml").path().empty()) cmdAddSharedStrings();
 
     // ===== Add remaining spreadsheet elements to the vector of XLXmlData objects.
     for (auto& item : m_contentTypes.getContentItems()) {
@@ -308,8 +306,8 @@ void XLDocument::open(std::string_view fileName)
     // 2024-05-31: moved XLWorkbook object creation up in code worksheets info can be used for XLAppProperties generation from scratch
 
     // ===== 2024-06-03: creating core and extended properties if they do not exist
-    execCommand(XLCommand(XLCommandType::CheckAndFixCoreProperties));        // checks & fixes consistency of docProps/core.xml related data
-    execCommand(XLCommand(XLCommandType::CheckAndFixExtendedProperties));    // checks & fixes consistency of docProps/app.xml related data
+    cmdCheckAndFixCoreProperties();
+    cmdCheckAndFixExtendedProperties();
 
     if (!hasXmlData("docProps/core.xml") or !hasXmlData("docProps/app.xml"))
         throw XLInternalError("Failed to repair docProps (core.xml and/or app.xml)");
@@ -527,9 +525,9 @@ void XLDocument::saveAs(std::string_view fileName, bool forceOverwrite)
     workbook().updateWorksheetDimensions();
 
     // Auto-apply calculation enforcement if any formula was written during this session
-    if (m_formulaNeedsRecalculation) { execCommand(XLCommand(XLCommandType::SetFullCalcOnLoad)); }
+    if (m_formulaNeedsRecalculation) { cmdSetFullCalcOnLoad(); }
 
-    execCommand(XLCommand(XLCommandType::ResetCalcChain));
+    cmdResetCalcChain();
 
     if (m_filePath.size() >= 5 && m_filePath.substr(m_filePath.size() - 5) == ".xlsm") {
         m_contentTypes.updateOverride("/xl/workbook.xml", XLContentType::WorkbookMacroEnabled);
@@ -796,7 +794,7 @@ void XLDocument::deleteMacro()
 
 XLCustomProperties& XLDocument::customProperties()
 {
-    if (!hasXmlData("docProps/custom.xml")) execCommand(XLCommand(XLCommandType::CheckAndFixCustomProperties));
+    if (!hasXmlData("docProps/custom.xml")) cmdCheckAndFixCustomProperties();
     return m_customProperties;
 }
 

@@ -10,7 +10,6 @@
 
 #include "TestHelpers.hpp"
 #include "OpenXLSX.hpp"
-#include "XLDynamicFilter.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <iostream>
 
@@ -64,9 +63,9 @@ TEST_CASE("AutoFilterandSortStateGeneration", "[XLAutoFilter]")
     auto filterRegion = wks.autofilterObject().filterColumn(0);
     filterRegion.addFilter("North");
 
-    // Apply a dynamic filter to Column 2 ("Sales")
+    // Apply a dynamic filter to Column 2 ("Sales") via strongly-typed enum overload
     auto filterSales = wks.autofilterObject().filterColumn(2);
-    filterSales.setDynamicFilter(XLDynamicFilterTypeToString(XLDynamicFilterType::AboveAverage));
+    filterSales.setDynamicFilter(XLDynamicFilterType::AboveAverage);
 
     // Apply a sort condition (Sort by Sales Descending)
     wks.addSortCondition("A1:C5", 2, true);
@@ -155,4 +154,25 @@ TEST_CASE("AutoFilterAdvancedConditions", "[XLAutoFilter][Advanced]")
 
     doc2.close();
     std::remove(__global_unique_testXLAutoFilter_0().c_str());
+}
+
+TEST_CASE("DynamicFilterEnumRoundTripAndValidation", "[XLAutoFilter]")
+{
+    REQUIRE(XLDynamicFilterTypeFromString(XLDynamicFilterTypeToString(XLDynamicFilterType::AboveAverage)) ==
+            XLDynamicFilterType::AboveAverage);
+    REQUIRE(XLDynamicFilterTypeFromString(XLDynamicFilterTypeToString(XLDynamicFilterType::YearToDate)) ==
+            XLDynamicFilterType::YearToDate);
+    REQUIRE(XLDynamicFilterTypeFromString(XLDynamicFilterTypeToString(XLDynamicFilterType::Q4)) == XLDynamicFilterType::Q4);
+    REQUIRE(XLDynamicFilterTypeFromString(XLDynamicFilterTypeToString(XLDynamicFilterType::M12)) == XLDynamicFilterType::M12);
+    REQUIRE(XLDynamicFilterTypeFromString("nonexistent") == XLDynamicFilterType::Null);
+
+    XLDocument doc;
+    const auto fname = OpenXLSX::TestHelpers::getUniqueFilename("__DynamicFilterInvalid_xlsx") + ".xlsx";
+    doc.create(fname, XLForceOverwrite);
+    auto wks = doc.workbook().worksheet("Sheet1");
+    wks.setAutoFilter(wks.range(XLCellReference("A1"), XLCellReference("B3")));
+    auto col = wks.autofilterObject().filterColumn(0);
+    REQUIRE_THROWS_AS(col.setDynamicFilter(XLDynamicFilterType::Null), XLInputError);
+    doc.close();
+    std::remove(fname.c_str());
 }

@@ -164,16 +164,9 @@ XLSheet XLWorkbook::sheet(std::string_view sheetName)
     if (sheetNode.empty()) throw XLInputError(fmt::format("Sheet \"{}\" does not exist", sheetName));
 
     const std::string xmlID = sheetNode.attribute("r:id").value();
-
-    XLQuery pathQuery(XLQueryType::QuerySheetRelsTarget);
-    pathQuery.setParam("sheetID", xmlID);
-    auto xmlPath = parentDoc().execQuery(pathQuery).result<std::string>();
-
+    auto              xmlPath = parentDoc().querySheetRelsTarget(xmlID);
     if (xmlPath.substr(0, 4) == "/xl/") xmlPath = xmlPath.substr(4);
-
-    XLQuery xmlQuery(XLQueryType::QueryXmlData);
-    xmlQuery.setParam("xmlPath", "xl/" + xmlPath);
-    return XLSheet(parentDoc().execQuery(xmlQuery).result<XLXmlData*>());
+    return XLSheet(parentDoc().queryXmlData("xl/" + xmlPath));
 }
 
 XLSheet XLWorkbook::sheet(uint16_t index)
@@ -225,23 +218,18 @@ void XLWorkbook::deleteSheet(std::string_view sheetName)
 
     std::string sheetID = sheetNode.attribute("r:id").value();
 
-    XLQuery sheetTypeQuery(XLQueryType::QuerySheetType);
-    sheetTypeQuery.setParam("sheetID", sheetID);
-    const auto sheetType = parentDoc().execQuery(sheetTypeQuery).result<XLContentType>();
+    const auto sheetType = parentDoc().querySheetType(sheetID);
 
     const auto worksheetCount =
         std::count_if(sheetsNode(xmlDocument()).children().begin(), sheetsNode(xmlDocument()).children().end(), [&](const XMLNode& item) {
             if (item.type() != pugi::node_element) return false;
-            XLQuery query(XLQueryType::QuerySheetType);
-            query.setParam("sheetID", std::string(item.attribute("r:id").value()));
-            return parentDoc().execQuery(query).result<XLContentType>() == XLContentType::Worksheet;
+            return parentDoc().querySheetType(item.attribute("r:id").value()) == XLContentType::Worksheet;
         });
 
     if (worksheetCount == 1 and sheetType == XLContentType::Worksheet)
         throw XLInputError("Invalid operation. There must be at least one worksheet in the workbook.");
 
-    parentDoc().execCommand(
-        XLCommand(XLCommandType::DeleteSheet).setParam("sheetID", sheetID).setParam("sheetName", std::string(sheetName)));
+    parentDoc().cmdDeleteSheet(sheetID, std::string(sheetName));
 
     // Delete non-element nodes after the sheet (whitespaces)
     XMLNode nonElementNode = sheetNode.next_sibling();
@@ -264,8 +252,7 @@ void XLWorkbook::addWorksheet(std::string_view sheetName)
     auto        internalID = createInternalSheetID();
     std::string sheetPath  = fmt::format("/xl/worksheets/sheet{}.xml", internalID);
 
-    parentDoc().execCommand(
-        XLCommand(XLCommandType::AddWorksheet).setParam("sheetName", std::string(sheetName)).setParam("sheetPath", sheetPath));
+    parentDoc().cmdAddWorksheet(std::string(sheetName), sheetPath);
     prepareSheetMetadata(sheetName, internalID, sheetPath);
 }
 
@@ -277,16 +264,14 @@ void XLWorkbook::addChartsheet(std::string_view sheetName)
     auto        internalID = createInternalSheetID();
     std::string sheetPath  = fmt::format("/xl/chartsheets/sheet{}.xml", internalID);
 
-    parentDoc().execCommand(
-        XLCommand(XLCommandType::AddChartsheet).setParam("sheetName", std::string(sheetName)).setParam("sheetPath", sheetPath));
+    parentDoc().cmdAddChartsheet(std::string(sheetName), sheetPath);
     prepareSheetMetadata(sheetName, internalID, sheetPath);
 }
 
 void XLWorkbook::cloneSheet(std::string_view existingName, std::string_view newName)
 {
     std::unique_lock<std::shared_mutex> lock(parentDoc().mutex());
-    parentDoc().execCommand(
-        XLCommand(XLCommandType::CloneSheet).setParam("sheetID", sheetID(existingName)).setParam("cloneName", std::string(newName)));
+    parentDoc().cmdCloneSheet(sheetID(existingName), std::string(newName));
 }
 
 XLWorksheet XLWorkbook::cloneSheet(const XLWorksheet& sourceSheet, std::string_view newName)
@@ -457,9 +442,7 @@ void XLWorkbook::prepareSheetMetadata(std::string_view sheetName, uint16_t inter
     node.append_attribute("name")    = std::string(sheetName).c_str();
     node.append_attribute("sheetId") = internalID;
 
-    XLQuery query(XLQueryType::QuerySheetRelsID);
-    query.setParam("sheetPath", path);
-    node.append_attribute("r:id") = parentDoc().execQuery(query).result<std::string>().c_str();
+    node.append_attribute("r:id") = parentDoc().querySheetRelsID(path).c_str();
 }
 
 void XLWorkbook::setSheetName(std::string_view sheetRID, std::string_view newName)
@@ -637,9 +620,7 @@ unsigned int XLWorkbook::worksheetCount() const
     for (XMLNode item = sheetsNode(xmlDocument()).first_child_of_type(pugi::node_element); not item.empty();
          item         = item.next_sibling_of_type(pugi::node_element))
     {
-        XLQuery query(XLQueryType::QuerySheetType);
-        query.setParam("sheetID", std::string(item.attribute("r:id").value()));
-        if (parentDoc().execQuery(query).result<XLContentType>() == XLContentType::Worksheet) ++count;
+        if (parentDoc().querySheetType(item.attribute("r:id").value()) == XLContentType::Worksheet) ++count;
     }
     return count;
 }
@@ -650,9 +631,7 @@ unsigned int XLWorkbook::chartsheetCount() const
     for (XMLNode item = sheetsNode(xmlDocument()).first_child_of_type(pugi::node_element); not item.empty();
          item         = item.next_sibling_of_type(pugi::node_element))
     {
-        XLQuery query(XLQueryType::QuerySheetType);
-        query.setParam("sheetID", std::string(item.attribute("r:id").value()));
-        if (parentDoc().execQuery(query).result<XLContentType>() == XLContentType::Chartsheet) ++count;
+        if (parentDoc().querySheetType(item.attribute("r:id").value()) == XLContentType::Chartsheet) ++count;
     }
     return count;
 }
@@ -672,9 +651,7 @@ std::vector<std::string> XLWorkbook::worksheetNames() const
     for (XMLNode item = sheetsNode(xmlDocument()).first_child_of_type(pugi::node_element); not item.empty();
          item         = item.next_sibling_of_type(pugi::node_element))
     {
-        XLQuery query(XLQueryType::QuerySheetType);
-        query.setParam("sheetID", std::string(item.attribute("r:id").value()));
-        if (parentDoc().execQuery(query).result<XLContentType>() == XLContentType::Worksheet)
+        if (parentDoc().querySheetType(item.attribute("r:id").value()) == XLContentType::Worksheet)
             results.emplace_back(item.attribute("name").value());
     }
     return results;
@@ -686,9 +663,7 @@ std::vector<std::string> XLWorkbook::chartsheetNames() const
     for (XMLNode item = sheetsNode(xmlDocument()).first_child_of_type(pugi::node_element); not item.empty();
          item         = item.next_sibling_of_type(pugi::node_element))
     {
-        XLQuery query(XLQueryType::QuerySheetType);
-        query.setParam("sheetID", std::string(item.attribute("r:id").value()));
-        if (parentDoc().execQuery(query).result<XLContentType>() == XLContentType::Chartsheet)
+        if (parentDoc().querySheetType(item.attribute("r:id").value()) == XLContentType::Chartsheet)
             results.emplace_back(item.attribute("name").value());
     }
     return results;
@@ -741,10 +716,8 @@ void XLWorkbook::updateWorksheetDimensions()
         auto sheetNode = snNode.find_child_by_attribute("name", std::string(name).c_str());
         if (sheetNode.empty()) continue;
 
-        const std::string xmlID = sheetNode.attribute("r:id").value();
-        XLQuery           pathQuery(XLQueryType::QuerySheetRelsTarget);
-        pathQuery.setParam("sheetID", xmlID);
-        auto xmlPath = parentDoc().execQuery(pathQuery).result<std::string>();
+        const std::string xmlID   = sheetNode.attribute("r:id").value();
+        auto              xmlPath = parentDoc().querySheetRelsTarget(xmlID);
         if (xmlPath.substr(0, 4) == "/xl/") xmlPath = xmlPath.substr(4);
 
         auto* part = parentDoc().findXmlPart("xl/" + xmlPath, true);
