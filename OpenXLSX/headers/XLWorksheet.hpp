@@ -8,21 +8,21 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-#include <array>
-#include <optional>
-#include <memory>
-
 #ifndef OPENXLSX_XLWORKSHEET_HPP
 #    define OPENXLSX_XLWORKSHEET_HPP
+
+#    include <array>
+#    include <memory>
+#    include <optional>
+#    include <string>
+#    include <string_view>
+#    include <vector>
+#    include <gsl/span>
 
 #    include "IXLCellProvider.hpp"
 #    include "OpenXLSX-Exports.hpp"
 #    include "XLConstants.hpp"
 #    include "XLSheetBase.hpp"
-#    include <string>
-#    include <string_view>
-#    include <vector>
-#    include <gsl/span>
 
 #    include "XLCell.hpp"
 #    include "XLCellRange.hpp"

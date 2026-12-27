@@ -8,30 +8,15 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include "XLWorksheet.hpp"
+
 #include <string>
 
 #include "XLCellReference.hpp"
 #include "XLDocument.hpp"
-#include "XLUtilities.hpp"
-#include "XLWorksheet.hpp"
-
-#include "XLChart.hpp"
-#include "XLComments.hpp"
-#include "XLConditionalFormatting.hpp"
-#include "XLDataValidation.hpp"
-#include "XLDrawing.hpp"
-#include "XLImageOptions.hpp"
-#include "XLMergeCells.hpp"
 #include "XLPageSetup.hpp"
-#include "XLPivotTable.hpp"
-#include "XLRelationships.hpp"
-#include "XLSparkline.hpp"
-#include "XLStreamReader.hpp"
-#include "XLStreamWriter.hpp"
 #include "XLXmlHelpers.hpp"
 #include "XLXmlSchema.hpp"
-#include "XLTables.hpp"
-#include "XLThreadedComments.hpp"
 
 using namespace OpenXLSX;
 

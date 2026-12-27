@@ -8,6 +8,8 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include "XLDrawing.hpp"
+
 // ===== External Includes ===== //
 #include <cctype>
 #include <charconv>
@@ -17,10 +19,11 @@
 #include <string>
 
 // ===== OpenXLSX Includes ===== //
-#include "XLDocument.hpp"
-#include "XLDrawing.hpp"
+#include "XLCellReference.hpp"
+#include "XLPackageServices.hpp"
 #include "XLRelationships.hpp"
-#include "XLUtilities.hpp"
+#include "XLStringUtils.hpp"
+#include "XLXmlHelpers.hpp"
 
 using namespace OpenXLSX;
 

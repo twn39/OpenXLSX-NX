@@ -20,7 +20,7 @@ static constexpr std::array<std::string_view, 6> XLHeaderFooterNodeOrder =
 
 // ===== OpenXLSX Includes ===== //
 #include "XLPageSetup.hpp"
-#include "XLUtilities.hpp"
+#include "XLXmlHelpers.hpp"
 
 using namespace OpenXLSX;
 

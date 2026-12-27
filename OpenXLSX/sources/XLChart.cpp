@@ -8,6 +8,8 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include "XLChart.hpp"
+
 // ===== External Includes ===== //
 #include <array>
 #include <optional>
@@ -17,10 +19,7 @@
 
 // ===== OpenXLSX Includes ===== //
 #include "XLCellRange.hpp"
-#include "XLChart.hpp"
 #include "XLChart_Internal.hpp"
-#include "XLDocument.hpp"
-#include "XLUtilities.hpp"
 #include "XLWorksheet.hpp"
 #include "XLXmlHelpers.hpp"
 

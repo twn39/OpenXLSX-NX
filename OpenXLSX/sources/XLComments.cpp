@@ -8,15 +8,17 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include "XLComments.hpp"
+
 // ===== External Includes ===== //
-// #include <algorithm>
 #include <gsl/gsl>
 #include <pugixml.hpp>
 
 // ===== OpenXLSX Includes ===== //
-#include "XLComments.hpp"
-#include "XLDocument.hpp"     // pugi_parse_settings
-#include "XLUtilities.hpp"    // OpenXLSX::ignore, ensureChild
+#include "XLCellReference.hpp"
+#include "XLRelationships.hpp"
+#include "XLStringUtils.hpp"    // OpenXLSX::ignore
+#include "XLXmlHelpers.hpp"     // ensureChild
 
 using namespace OpenXLSX;
 

@@ -22,7 +22,6 @@
 #include "XLRelationships.hpp"
 #include "XLTables.hpp"
 #include "XLThreadedComments.hpp"
-#include "XLUtilities.hpp"
 
 #include <fmt/format.h>
 #include <string>

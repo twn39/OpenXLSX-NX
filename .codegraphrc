@@ -3,5 +3,6 @@
   "exclude": ["third_party", "vendors", "build", ".venv", ".git", ".idea", ".cache", "Documentation"],
   "output": ".codegraph",
   "workers": 4,
-  "cache": true
+  "cache": true,
+  "min_internal_resolve_rate": 0.95
 }

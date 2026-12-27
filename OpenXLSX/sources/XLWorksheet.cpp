@@ -10,22 +10,16 @@
 
 #include "XLWorksheet.hpp"
 
-#include "XLComments.hpp"
-#include "XLDataValidation.hpp"
-#include "XLDrawing.hpp"
-#include "XLMergeCells.hpp"
-#include "XLPivotTable.hpp"
-#include "XLRelationships.hpp"
-#include "XLStreamReader.hpp"
-#include "XLStreamWriter.hpp"
-#include "XLTables.hpp"
-#include "XLThreadedComments.hpp"
-#include "XLImageOptions.hpp"
+#include "XLAutoFilter.hpp"
 #include "XLCellRange.hpp"
 #include "XLDocument.hpp"
 #include "XLException.hpp"
 #include "XLFormulaEngine.hpp"
+#include "XLRelationships.hpp"
+#include "XLStreamReader.hpp"
+#include "XLStreamWriter.hpp"
 #include "XLUtilities.hpp"
+#include "XLWorksheetImpl.hpp"
 #include <algorithm>
 #include <charconv>
 #include <chrono>
@@ -37,8 +31,6 @@
 #include <sstream>
 
 using namespace OpenXLSX;
-
-#include "XLWorksheetImpl.hpp"
 
 /**
  * @details The constructor does some slight reconfiguration of the XML file, in order to make parsing easier.

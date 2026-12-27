@@ -9,9 +9,11 @@
  */
 
 #include "XLChartsheet.hpp"
-#include "XLDocument.hpp"
-#include "XLUtilities.hpp"
+
+#include "XLPackagePartFactory.hpp"
+#include "XLStringUtils.hpp"
 #include "XLXmlData.hpp"
+#include "XLXmlHelpers.hpp"
 #include <charconv>
 
 using namespace OpenXLSX;

@@ -18,7 +18,6 @@
 #include "XLException.hpp"
 #include "XLPivotTable.hpp"
 #include "XLRelationships.hpp"
-#include "XLUtilities.hpp"
 
 #include <fmt/format.h>
 #include <pugixml.hpp>

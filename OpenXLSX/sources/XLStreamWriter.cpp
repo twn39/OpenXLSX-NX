@@ -25,8 +25,8 @@
 #include "XLDocument.hpp"
 #include "XLException.hpp"
 #include "XLStreamWriter.hpp"
+#include "XLStringUtils.hpp"
 #include "XLStyle.hpp"
-#include "XLUtilities.hpp"
 #include "XLWorksheet.hpp"
 #include "XLXmlData.hpp"
 
@@ -57,19 +57,6 @@ namespace OpenXLSX
         // Fixed-width dimension slot (max Excel used range). Close patches via seek/overwrite
         // without reloading the entire sheet XML into memory (P0a).
         constexpr std::string_view kDimensionSlot = R"(<dimension ref="A1:XFD1048576"/>)";
-
-        constexpr const char* kFreshWorksheetPrefix =
-            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
-            "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""
-            " xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
-            " xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\""
-            " mc:Ignorable=\"x14ac xr xr2 xr3\""
-            " xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\""
-            " xmlns:xr=\"http://schemas.microsoft.com/office/spreadsheetml/2014/revision\""
-            " xmlns:xr2=\"http://schemas.microsoft.com/office/spreadsheetml/2015/revision2\""
-            " xmlns:xr3=\"http://schemas.microsoft.com/office/spreadsheetml/2016/revision3\">"
-            "<dimension ref=\"A1:XFD1048576\"/>"
-            "<sheetFormatPr baseColWidth=\"10\" defaultRowHeight=\"16\"/>";
 
         constexpr const char* kFreshBottom = "</sheetData>"
                                              "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" "

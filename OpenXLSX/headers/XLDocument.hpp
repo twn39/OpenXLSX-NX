@@ -46,6 +46,7 @@
 #include "XLSharedStringTable.hpp"
 #include "XLSharedStrings.hpp"
 #include "XLStringArena.hpp"
+#include "XLStringUtils.hpp"
 #include "XLStyles.hpp"
 #include "XLTables.hpp"
 #include "XLThreadedComments.hpp"
@@ -55,8 +56,6 @@
 
 namespace OpenXLSX
 {
-    constexpr const unsigned int pugi_parse_settings = 0x001e;
-
     constexpr const bool XLForceOverwrite = true;     // readability constant for 2nd parameter of XLDocument::saveAs
     constexpr const bool XLDoNotOverwrite = false;    //  "
 
@@ -596,13 +595,6 @@ namespace OpenXLSX
         XLPersons          m_persons{};
         IZipArchive        m_archive{};
     };
-
-    [[nodiscard]] OPENXLSX_EXPORT std::string BinaryAsHexString(gsl::span<const std::byte> data);
-    [[nodiscard]] OPENXLSX_EXPORT uint16_t    ExcelPasswordHash(std::string_view password);
-    [[nodiscard]] OPENXLSX_EXPORT std::string ExcelPasswordHashAsString(std::string_view password);
-
-    [[nodiscard]] std::string getPathARelativeToPathB(std::string_view pathA, std::string_view pathB);
-    [[nodiscard]] std::string eliminateDotAndDotDotFromPath(std::string_view path);
 
 }    // namespace OpenXLSX
 

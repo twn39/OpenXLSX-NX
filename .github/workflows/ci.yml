@@ -70,3 +70,36 @@ jobs:
       - name: Run Tests
         working-directory: build
         run: ctest -V
+
+  non-unity-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Ninja
+        uses: ashutoshvarma/setup-ninja@master
+
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+
+      - name: Configure CMake (Non-Unity IWYU check)
+        env:
+          CC: clang
+          CXX: clang++
+        run: >
+          cmake -G Ninja -B build-non-unity
+          -DCMAKE_BUILD_TYPE=Release
+          -DOPENXLSX_BUILD_TESTS=ON
+          -DOPENXLSX_BUILD_BENCHMARKS=OFF
+          -DOPENXLSX_ENABLE_LTO=OFF
+          -DOPENXLSX_ENABLE_UNITY_BUILD=OFF
+          -DOPENXLSX_OPTIMIZE_NATIVE=OFF
+
+      - name: Build (Non-Unity)
+        run: cmake --build build-non-unity
+
+      - name: Run Tests (Non-Unity)
+        working-directory: build-non-unity
+        run: ctest --output-on-failure

@@ -10,7 +10,7 @@
 
 #include "XLSparkline.hpp"
 #include "XLException.hpp"
-#include "XLUtilities.hpp"
+#include "XLXmlHelpers.hpp"
 
 using namespace OpenXLSX;
 

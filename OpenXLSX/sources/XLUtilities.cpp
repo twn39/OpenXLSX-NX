@@ -8,7 +8,7 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-#include "XLUtilities.hpp"
+#include "XLStringUtils.hpp"
 #include "XLException.hpp"
 #include <array>
 #include <gsl/span>

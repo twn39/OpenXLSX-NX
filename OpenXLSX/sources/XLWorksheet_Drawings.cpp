@@ -8,34 +8,27 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include "XLWorksheet.hpp"
+
+#include <pugixml.hpp>
 #include <string>
 #include <vector>
 
-#include "XLDocument.hpp"
-#include "XLUtilities.hpp"
-#include "XLWorksheet.hpp"
-#include <pugixml.hpp>
-
 #include "XLChart.hpp"
 #include "XLComments.hpp"
-#include "XLConditionalFormatting.hpp"
-#include "XLDataValidation.hpp"
+#include "XLDocument.hpp"
 #include "XLDrawing.hpp"
 #include "XLImageOptions.hpp"
-#include "XLMergeCells.hpp"
-#include "XLPageSetup.hpp"
 #include "XLPivotTable.hpp"
 #include "XLRelationships.hpp"
-#include "XLSparkline.hpp"
-#include "XLStreamReader.hpp"
-#include "XLStreamWriter.hpp"
-#include "XLTables.hpp"
-#include "XLThreadedComments.hpp"
 #include "XLSlicer.hpp"
 #include "XLSlicerCache.hpp"
 #include "XLSlicerCollection.hpp"
-#include "XLAutoFilter.hpp"
+#include "XLTables.hpp"
+#include "XLThreadedComments.hpp"
+#include "XLStringUtils.hpp"
 #include "XLWorksheetImpl.hpp"
+#include "XLXmlHelpers.hpp"
 
 using namespace OpenXLSX;
 

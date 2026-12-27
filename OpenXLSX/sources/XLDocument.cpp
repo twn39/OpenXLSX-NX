@@ -33,8 +33,8 @@
 
 #include "XLPivotTable.hpp"
 #include "XLSheet.hpp"
+#include "XLStringUtils.hpp"
 #include "XLStyles.hpp"
-#include "XLUtilities.hpp"
 
 using namespace OpenXLSX;
 #include "XLDocument_Templates.hpp"

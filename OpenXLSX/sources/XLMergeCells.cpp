@@ -17,7 +17,7 @@
 #include "XLCellReference.hpp"
 #include "XLException.hpp"
 #include "XLMergeCells.hpp"
-#include "XLUtilities.hpp"
+#include "XLXmlHelpers.hpp"
 
 using namespace OpenXLSX;
 

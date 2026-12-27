@@ -10,7 +10,6 @@
 
 #include "XLSheet.hpp"
 #include "XLException.hpp"
-#include "XLUtilities.hpp"
 #include <algorithm>
 #include <fmt/format.h>
 #include <limits>

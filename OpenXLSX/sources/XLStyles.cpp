@@ -8,11 +8,14 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include "XLStyles.hpp"
+
 // ===== External Includes ===== //
 #include <ankerl/unordered_dense.h>
 #include <cstdint>
 #include <fmt/format.h>
 #include <gsl/gsl>
+#include <iostream>
 #include <memory>
 #include <pugixml.hpp>
 #include <shared_mutex>
@@ -23,12 +26,9 @@
 
 // ===== OpenXLSX Includes ===== //
 #include "XLColor.hpp"
-#include "XLDocument.hpp"
 #include "XLException.hpp"
 #include "XLStyle.hpp"
-#include "XLStyles.hpp"
 #include "XLStyles_Internal.hpp"
-#include "XLUtilities.hpp"
 
 using namespace OpenXLSX;
 

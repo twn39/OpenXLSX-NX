@@ -27,7 +27,7 @@
 #include "XLCellValue.hpp"
 #include "XLDocument.hpp"
 #include "XLException.hpp"
-#include "XLUtilities.hpp"
+#include "XLStringUtils.hpp"
 #include "XLWorksheet.hpp"
 #include "XLXmlHelpers.hpp"
 

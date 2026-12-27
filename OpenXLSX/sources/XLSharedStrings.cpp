@@ -18,7 +18,7 @@
 // ===== OpenXLSX Includes ===== //
 #include "XLDocument.hpp"
 #include "XLSharedStrings.hpp"
-#include "XLUtilities.hpp"
+#include "XLStringUtils.hpp"
 
 #include "XLException.hpp"
 

@@ -38,6 +38,8 @@ namespace pugi
 
 namespace OpenXLSX
 {
+    inline constexpr unsigned int pugi_parse_settings = 0x001e;
+
 #define ENABLE_XML_NAMESPACES 1
 
 #ifdef ENABLE_XML_NAMESPACES
@@ -47,9 +49,6 @@ namespace OpenXLSX
 #endif
 
     constexpr const bool XLForceNamespace = true;
-
-    bool enable_xml_namespaces();
-    bool disable_xml_namespaces();
 
     // Forward declarations
     class OpenXLSX_xml_node;

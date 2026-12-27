@@ -9,7 +9,7 @@
  */
 
 #include "XLTableColumn.hpp"
-#include "XLUtilities.hpp"
+#include "XLXmlHelpers.hpp"
 #include <array>
 #include <string>
 #include <vector>

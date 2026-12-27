@@ -8,19 +8,20 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include "XLProperties.hpp"
+
 // ===== External Includes ===== //
 #include <fmt/format.h>
+#include <map>
 #include <pugixml.hpp>
 #include <string>
 #include <string_view>
 #include <vector>
 
 // ===== OpenXLSX Includes ===== //
-#include "XLDocument.hpp"
 #include "XLException.hpp"
-#include "XLProperties.hpp"
 #include "XLRelationships.hpp"    // GetStringFromType
-#include "XLUtilities.hpp"
+#include "XLXmlHelpers.hpp"
 
 using namespace OpenXLSX;
 

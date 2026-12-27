@@ -13,7 +13,7 @@
 #include "XLWorksheet.hpp"
 #include "XLDocument.hpp"
 #include "XLRelationships.hpp"
-#include "XLUtilities.hpp"
+#include "XLStringUtils.hpp"
 #include "XLException.hpp"
 #include "XLCellReference.hpp"
 #include "XLContentTypes.hpp"

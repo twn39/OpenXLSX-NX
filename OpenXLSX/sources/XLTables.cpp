@@ -8,6 +8,8 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include "XLTables.hpp"
+
 // ===== External Includes ===== //
 #include <algorithm>
 #include <array>
@@ -18,10 +20,11 @@
 
 // ===== OpenXLSX Includes ===== //
 #include "XLCellRange.hpp"
-#include "XLDocument.hpp"
+#include "XLPackagePartFactory.hpp"
+#include "XLPackageServices.hpp"
 #include "XLSheet.hpp"
-#include "XLTables.hpp"
-#include "XLUtilities.hpp"
+#include "XLStringUtils.hpp"
+#include "XLXmlHelpers.hpp"
 
 namespace OpenXLSX
 {

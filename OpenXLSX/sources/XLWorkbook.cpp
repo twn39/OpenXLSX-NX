@@ -25,11 +25,12 @@
 #include "XLDocument.hpp"
 #include "XLFormulaEngine.hpp"
 #include "XLSheet.hpp"
+#include "XLStringUtils.hpp"
 #include "XLStyles.hpp"
 #include "XLStyles_Internal.hpp"
-#include "XLUtilities.hpp"
 #include "XLWorkbook.hpp"
 #include "XLXmlData.hpp"
+#include "XLXmlHelpers.hpp"
 
 using namespace OpenXLSX;
 

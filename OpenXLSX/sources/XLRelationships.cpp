@@ -8,6 +8,8 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include "XLRelationships.hpp"
+
 // ===== External Includes ===== //
 #include <charconv>
 #include <cstdint>    // uint32_t
@@ -21,10 +23,8 @@
 #include <vector>       // std::vector
 
 // ===== OpenXLSX Includes ===== //
-#include "XLDocument.hpp"
-#include "XLRelationships.hpp"
-
 #include "XLException.hpp"
+#include "XLStringUtils.hpp"
 
 using namespace OpenXLSX;
 

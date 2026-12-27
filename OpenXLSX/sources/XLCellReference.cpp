@@ -22,13 +22,9 @@
 #include "XLCellReference.hpp"
 #include "XLConstants.hpp"
 #include "XLException.hpp"
-#include "XLUtilities.hpp"
+#include "XLStringUtils.hpp"
 
 using namespace OpenXLSX;
-
-constexpr uint8_t alphabetSize = 26;
-
-constexpr uint8_t asciiOffset = 64;
 
 namespace
 {

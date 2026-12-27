@@ -10,9 +10,8 @@
 
 #include "XLSlicer.hpp"
 #include "XLCellReference.hpp"
-#include "XLWorksheet.hpp"
-#include "XLDocument.hpp"
 #include "XLException.hpp"
+#include "XLWorksheet.hpp"
 #include "XLXmlHelpers.hpp"
 #include "pugixml.hpp"
 #include <algorithm>

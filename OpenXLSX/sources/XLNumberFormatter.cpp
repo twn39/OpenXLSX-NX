@@ -17,7 +17,6 @@
 #include <sstream>
 #include <fmt/format.h>
 #include "XLDateTime.hpp"
-#include "XLUtilities.hpp"
 
 namespace OpenXLSX {
 

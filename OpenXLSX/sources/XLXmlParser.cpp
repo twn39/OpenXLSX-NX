@@ -18,16 +18,6 @@
 
 namespace OpenXLSX
 {
-    bool enable_xml_namespaces()
-    {
-        return true;
-    }
-
-    bool disable_xml_namespaces()
-    {
-        return true;
-    }
-
     // ===== XMLNode implementation =====
 
     OpenXLSX_xml_node::OpenXLSX_xml_node() : m_node(nullptr), name_begin(0) {}

@@ -10,7 +10,8 @@
 
 #include "XLConditionalFormatting.hpp"
 #include "XLException.hpp"
-#include "XLUtilities.hpp"
+#include "XLStringUtils.hpp"
+#include "XLXmlHelpers.hpp"
 #include <algorithm>
 #include <fmt/format.h>
 #include <limits>

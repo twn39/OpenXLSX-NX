@@ -8,6 +8,7 @@
  * See LICENSE.md in the project root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+#include <XLStringUtils.hpp>
 #include "TestHelpers.hpp"
 #include <OpenXLSX.hpp>
 #include <XLFormulaEngine.hpp>
@@ -331,4 +332,23 @@ TEST_CASE("Cross-document worksheet cloning and style/SST migration", "[ModernAr
     std::error_code ec;
     std::filesystem::remove(pathA, ec);
     std::filesystem::remove(pathB, ec);
+}
+
+TEST_CASE("XLStringUtils and XLXmlParser constants standalone hygiene", "[ModernArch][HeaderHygiene]")
+{
+    REQUIRE(isCleanXmlString("Hello\tWorld\n"));
+    REQUIRE_FALSE(isCleanXmlString(std::string("bad\x01" "text", 8)));
+    REQUIRE(sanitizeXmlString(std::string("a\x02" "b", 3)) == "ab");
+
+    std::string escaped;
+    appendEscaped(escaped, "<tag a=\"1\"&'2'>");
+    REQUIRE(escaped == "&lt;tag a=&quot;1&quot;&amp;&apos;2&apos;&gt;");
+
+    REQUIRE(extractColumnFromCellRef("XFD1048576") == 16384);
+    char buf[16]{};
+    REQUIRE(std::string(makeCellAddress(42, 28, buf)) == "AB42");
+
+    REQUIRE(ExcelPasswordHash("secret") != 0);
+    REQUIRE(eliminateDotAndDotDotFromPath("xl/worksheets/../drawings/drawing1.xml") == "xl/drawings/drawing1.xml");
+    REQUIRE(pugi_parse_settings == 0x001eU);
 }
