@@ -363,6 +363,18 @@ doc.save();
 <details>
 <summary><b>Detailed Change Log</b></summary>
 
+### 2026-12-27: Architecture Modernization, Header Hygiene & Dependency Upgrades (v1.12.2)
+- **Header Hygiene & Public/Internal Boundary Tightening**:
+  - Extracted lightweight leaf utility header `XLStringUtils.hpp` (string/XML escaping, path normalization, Excel password hashing, cell address helpers, and image dimensions), cutting `XLUtilities.hpp` fan-in by 88% (43 → 5) and `XLDocument.hpp` fan-in by 39% (44 → 27) while preserving full API compatibility.
+  - Moved `pugi_parse_settings` to `XLXmlParser.hpp`, fixed `XLWorksheet.hpp` include guard placement, removed dead includes/stubs and unused `constexpr` warnings (0 warnings under `-Wall -Wextra`), and relocated private internal headers (`XLWorksheetImpl.hpp`, `XLFormulaFunctionsInternal.hpp`) from `headers/` to `sources/`.
+  - Added a dedicated `non-unity-hygiene` CI job (`-DOPENXLSX_ENABLE_UNITY_BUILD=OFF`) and standalone header hygiene unit tests.
+- **Core Architecture Modernization**:
+  - Implemented parse-time formula function binding, cross-document worksheet cloning, and expanded data-driven schema operations.
+  - Added typed `XLDocument` commands, decomposed pivot/slicer builders, modernized the row/column shift pipeline (`XLShiftSpec`), introduced range-indexed dependency tracking in `XLCalculationEngine`, and optimized `constexpr` XML helpers.
+- **Cross-Platform Build Fixes & Dependency Upgrades**:
+  - Added explicit `<cstdint>` and `<cstddef>` headers across `XLAutoFilter.hpp` and core sources for strict cross-platform compiler compliance.
+  - Upgraded third-party submodules: `fast_float` (`v9.0.2`), `fmt` (`12.2.1`), `libzip` (`v1.12.1`), `mbedtls` (`3.6.8`), and `unordered_dense` (`v5.5.0`).
+
 ### 2026-10-10: libzip v1.12 Compatibility, Dependency Upgrades & Hardening (v1.12.1)
 - **libzip v1.12 Compatibility Adaptation**: Resolved uncommitted buffer decompression errors caused by upstream `libzip v1.12` compression state inheritance. Explicitly reset entry compression to `ZIP_CM_DEFAULT` across `addEntry`, `addEntryAllocated`, and `addEntryFromFile`.
 - **Upstream Dependency Upgrades**:
