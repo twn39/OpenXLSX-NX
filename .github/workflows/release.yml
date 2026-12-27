@@ -50,12 +50,12 @@ jobs:
             artifact_name: OpenXLSX-${{ github.ref_name }}-linux-shared
 
           # macOS
-          - os: macos-latest
+          - os: macos-15
             linkage: STATIC
             cmake_args: -DOPENXLSX_LIBRARY_TYPE=STATIC
             artifact_name: OpenXLSX-${{ github.ref_name }}-macos-static
 
-          - os: macos-latest
+          - os: macos-15
             linkage: SHARED
             cmake_args: -DOPENXLSX_LIBRARY_TYPE=SHARED
             artifact_name: OpenXLSX-${{ github.ref_name }}-macos-shared
