@@ -11,6 +11,7 @@
 #include "XLDrawing.hpp"
 
 // ===== External Includes ===== //
+#include <algorithm>
 #include <cctype>
 #include <charconv>
 #include <cstdint>

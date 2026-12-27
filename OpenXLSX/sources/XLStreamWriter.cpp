@@ -9,12 +9,14 @@
  */
 
 // ===== External Includes ===== //
+#include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cstring>
 #include <fmt/format.h>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <random>
 #include <type_traits>
 #include <utility>

@@ -14,7 +14,9 @@
 #include "XLStringUtils.hpp"
 #include "XLXmlData.hpp"
 #include "XLXmlHelpers.hpp"
+#include <cctype>
 #include <charconv>
+#include <cstring>
 
 using namespace OpenXLSX;
 

@@ -16,6 +16,7 @@
 #include <gsl/gsl>
 #include <iterator>
 #include <mutex>
+#include <optional>
 #include <pugixml.hpp>
 #include <set>
 #include <shared_mutex>

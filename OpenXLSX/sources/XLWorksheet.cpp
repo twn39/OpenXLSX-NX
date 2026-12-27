@@ -21,11 +21,14 @@
 #include "XLUtilities.hpp"
 #include "XLWorksheetImpl.hpp"
 #include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <fmt/format.h>
+#include <optional>
 #include <pugixml.hpp>
 #include <random>
 #include <sstream>

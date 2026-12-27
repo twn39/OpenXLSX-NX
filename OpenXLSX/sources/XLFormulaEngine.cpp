@@ -18,6 +18,7 @@
 #include <fmt/format.h>
 #include <functional>
 #include <list>
+#include <mutex>
 #include <numeric>
 #include <string>
 #include <unordered_map>

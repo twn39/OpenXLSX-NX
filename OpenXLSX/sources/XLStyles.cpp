@@ -17,6 +17,8 @@
 #include <gsl/gsl>
 #include <iostream>
 #include <memory>
+#include <mutex>
+#include <optional>
 #include <pugixml.hpp>
 #include <shared_mutex>
 #include <stdexcept>

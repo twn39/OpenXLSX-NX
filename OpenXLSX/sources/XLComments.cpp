@@ -11,6 +11,7 @@
 #include "XLComments.hpp"
 
 // ===== External Includes ===== //
+#include <algorithm>
 #include <gsl/gsl>
 #include <pugixml.hpp>
 

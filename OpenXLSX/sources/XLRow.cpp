@@ -9,6 +9,7 @@
  */
 
 // ===== External Includes ===== //
+#include <algorithm>
 #include <pugixml.hpp>
 
 // ===== OpenXLSX Includes ===== //

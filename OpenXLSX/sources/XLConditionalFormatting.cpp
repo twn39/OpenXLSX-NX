@@ -14,6 +14,7 @@
 #include "XLWorksheet.hpp"
 #include "XLXmlHelpers.hpp"
 #include <algorithm>
+#include <cctype>
 #include <fmt/format.h>
 #include <limits>
 #include <map>

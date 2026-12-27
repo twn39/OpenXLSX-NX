@@ -10,6 +10,7 @@
 
 // ===== External Includes ===== //
 #include <algorithm>
+#include <cstring>
 #include <gsl/gsl>
 #include <mutex>
 #include <pugixml.hpp>

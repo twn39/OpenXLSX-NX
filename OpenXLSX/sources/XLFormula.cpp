@@ -10,6 +10,7 @@
 
 // ===== External Includes ===== //
 #include <cassert>
+#include <cctype>
 #include <charconv>
 #include <fmt/format.h>
 #include <pugixml.hpp>
