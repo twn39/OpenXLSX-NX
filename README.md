@@ -363,6 +363,9 @@ doc.save();
 <details>
 <summary><b>Detailed Change Log</b></summary>
 
+### 2026-12-27: Strict Non-Unity libstdc++ Header Hygiene Fix (v1.12.3)
+- **Cross-Platform Non-Unity Build Fix**: Explicitly included `<mutex>` in `XLStyles.cpp` and `XLFormulaEngine.cpp` (previously relying on `libc++` transitive includes via `<shared_mutex>`), and added explicit `<algorithm>`, `<cctype>`, `<cmath>`, `<cstring>`, `<limits>`, `<optional>`, and `<unordered_map>` headers across 14 additional source files for strict Linux GCC 15 `libstdc++` non-unity builds.
+
 ### 2026-12-27: Architecture Modernization, Header Hygiene & Dependency Upgrades (v1.12.2)
 - **Header Hygiene & Public/Internal Boundary Tightening**:
   - Extracted lightweight leaf utility header `XLStringUtils.hpp` (string/XML escaping, path normalization, Excel password hashing, cell address helpers, and image dimensions), cutting `XLUtilities.hpp` fan-in by 88% (43 → 5) and `XLDocument.hpp` fan-in by 39% (44 → 27) while preserving full API compatibility.
